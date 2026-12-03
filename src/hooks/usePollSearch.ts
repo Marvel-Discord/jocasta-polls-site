@@ -2,6 +2,10 @@ import { useState, useCallback, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FilterState, SortOrder } from "@/types/states";
 import { PollSearchType, updateUrlParameters } from "@/utils";
+import {
+  filterStateToStatus,
+  parseFilterStatusParam,
+} from "@/utils/polls";
 import { usePollsSearchContext } from "@/contexts/SearchContext";
 
 export function usePollSearch() {
@@ -22,13 +26,11 @@ export function usePollSearch() {
     Number(searchParams.get("tag")) || null
   );
 
-  const searchParamHasVoted = searchParams.get("hasVoted");
-  const [filterState, setFilterState] = useState<FilterState>(
-    searchParamHasVoted === "true"
-      ? FilterState.HAS_VOTED
-      : searchParamHasVoted === "false"
-      ? FilterState.NOT_VOTED
-      : FilterState.ALL
+  const [filterState, setFilterState] = useState<FilterState>(() =>
+    parseFilterStatusParam(
+      searchParams.get("status"),
+      searchParams.get("hasVoted")
+    )
   );
 
   const [sortOrder, setSortOrder] = useState<SortOrder>(() => {
@@ -83,15 +85,11 @@ export function usePollSearch() {
     (newFilterState: FilterState) => {
       setFilterState(newFilterState);
 
-      const hasVoted =
-        newFilterState === FilterState.HAS_VOTED
-          ? true
-          : newFilterState === FilterState.NOT_VOTED
-          ? false
-          : undefined;
+      const status = filterStateToStatus(newFilterState);
 
       updateUrlParameters(router, searchParams, {
-        hasVoted: hasVoted !== undefined ? hasVoted : null,
+        status: status === "all" ? null : status,
+        hasVoted: null,
       });
     },
     [router, searchParams]
