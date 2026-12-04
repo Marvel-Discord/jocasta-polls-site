@@ -187,4 +187,16 @@ describe("pollFieldsEqual", () => {
     const b = basePoll({ end_time: new Date("2026-08-05T12:00:00.000Z") });
     expect(pollFieldsEqual(a, b)).toBe(true);
   });
+
+  it("returns false when only show_voting differs", () => {
+    const a = basePoll({ show_voting: true });
+    const b = basePoll({ show_voting: false });
+    expect(pollFieldsEqual(a, b)).toBe(false);
+  });
+
+  it("returns true when show_voting matches on both polls (false)", () => {
+    const a = basePoll({ show_voting: false });
+    const b = basePoll({ show_voting: false });
+    expect(pollFieldsEqual(a, b)).toBe(true);
+  });
 });
