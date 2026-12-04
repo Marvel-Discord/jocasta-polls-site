@@ -1,0 +1,120 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { Theme } from "@radix-ui/themes";
+import type { Poll, DiscordUserProfile, PollInfo } from "@/types/jocasta";
+import { PollCard } from "@/components/polls/main/poll";
+
+const { authState, getPollVotesMock } = vi.hoisted(() => ({
+  authState: { user: null as import("@/types/jocasta").DiscordUserProfile | null },
+  getPollVotesMock: vi.fn(),
+}));
+
+vi.mock("@/contexts/AuthProvider", () => ({
+  useAuthContext: () => authState,
+}));
+
+vi.mock("@/api/polls/votes", () => ({
+  getPollVotes: getPollVotesMock,
+  postVote: vi.fn(),
+  getUserVotes: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
+vi.mock("@/contexts/ChannelsContext", () => ({
+  useChannels: () => ({
+    channels: [],
+    getChannelName: () => undefined,
+    loading: false,
+    error: null,
+  }),
+}));
+
+const manager: DiscordUserProfile = {
+  id: "111",
+  username: "manager",
+  isManager: true,
+  guilds: [{ id: "1", name: "Marvel" }],
+};
+
+const guild: PollInfo = {
+  guild_id: BigInt(1),
+  default_channel_id: BigInt(2),
+  manage_channel_id: [],
+  manager_role_id: [],
+  default_colour: null,
+  fallback_channel_id: null,
+};
+
+function basePoll(overrides: Partial<Poll> = {}): Poll {
+  return {
+    id: 1,
+    question: "Best hero?",
+    published: true,
+    active: true,
+    guild_id: BigInt(1),
+    choices: ["Iron Man", "Thor"],
+    votes: null,
+    total_votes: 3,
+    start_time: new Date("2026-08-01T12:00:00Z"),
+    end_time: null,
+    num: null,
+    message_id: null,
+    crosspost_message_ids: [],
+    tag: 5,
+    image: null,
+    description: null,
+    thread_question: null,
+    show_question: true,
+    show_options: true,
+    show_voting: true,
+    fallback: false,
+    ...overrides,
+  };
+}
+
+describe("PollCard manager hidden-votes reveal", () => {
+  beforeEach(() => {
+    getPollVotesMock.mockReset();
+  });
+
+  it("a manager clicking Show Votes on a hidden poll fetches and renders the tallies", async () => {
+    authState.user = manager;
+    getPollVotesMock.mockResolvedValueOnce([
+      { choice: 0, votes: 2 },
+      { choice: 1, votes: 1 },
+    ]);
+
+    render(
+      <Theme>
+        <PollCard poll={basePoll({ show_voting: false, votes: null })} guild={guild} />
+      </Theme>
+    );
+
+    expect(screen.queryByText("67%")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /show votes/i }));
+
+    expect(getPollVotesMock).toHaveBeenCalledWith(1);
+    expect(await screen.findByText("67%")).toBeInTheDocument();
+    expect(screen.getByText("33%")).toBeInTheDocument();
+  });
+
+  it("a non-manager gets no fetch and no tallies on a hidden poll", () => {
+    authState.user = null;
+
+    render(
+      <Theme>
+        <PollCard poll={basePoll({ show_voting: false, votes: null })} guild={guild} />
+      </Theme>
+    );
+
+    expect(
+      screen.getByRole("button", { name: /votes are hidden/i })
+    ).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /votes are hidden/i }));
+    expect(getPollVotesMock).not.toHaveBeenCalled();
+    expect(screen.queryByText("67%")).not.toBeInTheDocument();
+  });
+});

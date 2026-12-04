@@ -188,6 +188,9 @@ export function PollCard({
   const isMobile = useIsMobile();
   const [votes, setVotes] = useState(poll.votes || []);
   const [totalVotes, setTotalVotes] = useState(poll.total_votes);
+  // Tallies a manager fetched on demand for a hidden poll (view-only; the
+  // list API returns votes: null for hidden polls even to managers).
+  const [revealedVotes, setRevealedVotes] = useState<number[] | null>(null);
 
   // Keep votes state in sync with poll changes
   useEffect(() => {
@@ -195,6 +198,13 @@ export function PollCard({
     setVotes(poll.votes || []);
     setTotalVotes(poll.total_votes);
   }, [poll.votes, poll.total_votes]);
+
+  // A different poll means previously fetched tallies are stale: drop them
+  // so the manager re-fetches on demand.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resets a stale manager reveal when the poll changes
+    setRevealedVotes(null);
+  }, [poll.id]);
 
   // Update showVotes when userVote changes
   useEffect(() => {
@@ -475,15 +485,16 @@ export function PollCard({
       </CardTitleBlock>
 
       <Choices
-        poll={poll}
+        poll={revealedVotes ? { ...poll, votes: revealedVotes } : poll}
         tag={editable ? currentTag : tag}
-        votes={votes}
+        votes={revealedVotes ?? votes}
         setVotes={handleVotesChange}
         userVote={userVote}
         setUserVote={setUserVote}
         editable={editable}
         handleChoicesChange={editable ? handleChoicesChange : undefined}
         showVotes={showVotes}
+        managerVotesRevealed={!!revealedVotes}
         setTotalVotes={setTotalVotes}
       />
 
@@ -496,6 +507,7 @@ export function PollCard({
         showVotes={showVotes}
         setShowVotes={setShowVotes}
         editing={editable}
+        onManagerVotesFetched={setRevealedVotes}
         onThreadQuestionChange={
           editable ? handleThreadQuestionChange : undefined
         }

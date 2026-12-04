@@ -5,6 +5,27 @@ import { createLogger } from "@/utils/logger";
 
 const logger = createLogger("api/votes");
 
+/**
+ * Wire shape of GET /polls/:pollId/votes: grouped tallies per choice.
+ */
+export interface PollVoteTally {
+  choice: number;
+  votes: number;
+}
+
+export const getPollVotes = async (
+  pollId: number
+): Promise<PollVoteTally[]> => {
+  try {
+    const response: AxiosResponse<PollVoteTally[] | null> =
+      await axiosPollsInstance.get(`/polls/${pollId}/votes`);
+    return response.data ?? [];
+  } catch (error) {
+    logger.error("Error fetching poll votes:", error);
+    throw error;
+  }
+};
+
 export const getUserVotes = async (userId: string): Promise<Vote[]> => {
   try {
     const response: AxiosResponse<Vote[]> = await axiosPollsInstance.get(
