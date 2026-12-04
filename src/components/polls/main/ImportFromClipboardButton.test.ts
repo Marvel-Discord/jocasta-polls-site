@@ -98,3 +98,55 @@ describe("parsePollsFromClipboard time alias", () => {
     expect(polls[0].guild_id).toBe(BigInt(config.guildId));
   });
 });
+
+describe("parsePollsFromClipboard show_* booleans", () => {
+  it("show_voting: false is honored (not treated as absent)", () => {
+    const { polls, errors } = parseItems([baseItem({ show_voting: false })]);
+    expect(errors).toEqual([]);
+    expect(polls[0].show_voting).toBe(false);
+  });
+
+  it("show_voting: true is honored", () => {
+    const { polls, errors } = parseItems([baseItem({ show_voting: true })]);
+    expect(errors).toEqual([]);
+    expect(polls[0].show_voting).toBe(true);
+  });
+
+  it("show_question and show_options booleans are honored alongside show_voting", () => {
+    const { polls, errors } = parseItems([
+      baseItem({ show_question: false, show_options: true, show_voting: false }),
+    ]);
+    expect(errors).toEqual([]);
+    expect(polls[0].show_question).toBe(false);
+    expect(polls[0].show_options).toBe(true);
+    expect(polls[0].show_voting).toBe(false);
+  });
+
+  it("absent show_* keys parse as undefined so emptyPoll defaults apply", () => {
+    const { polls, errors } = parseItems([baseItem()]);
+    expect(errors).toEqual([]);
+    expect(polls[0].show_question).toBeUndefined();
+    expect(polls[0].show_options).toBeUndefined();
+    expect(polls[0].show_voting).toBeUndefined();
+  });
+
+  it("non-boolean show_voting (string) collects a field error and the value is dropped", () => {
+    const { polls, errors } = parseItems([baseItem({ show_voting: "false" })]);
+    expect(errors).toEqual(["item 1: invalid show_voting"]);
+    expect(polls).toHaveLength(1);
+    expect(polls[0].show_voting).toBeUndefined();
+  });
+
+  it("non-boolean show_voting (number) collects a field error and the value is dropped", () => {
+    const { polls, errors } = parseItems([baseItem({ show_voting: 0 })]);
+    expect(errors).toEqual(["item 1: invalid show_voting"]);
+    expect(polls).toHaveLength(1);
+    expect(polls[0].show_voting).toBeUndefined();
+  });
+
+  it("non-boolean show_question collects a field error naming the field", () => {
+    const { polls, errors } = parseItems([baseItem({ show_question: 1 })]);
+    expect(errors).toEqual(["item 1: invalid show_question"]);
+    expect(polls[0].show_question).toBeUndefined();
+  });
+});
