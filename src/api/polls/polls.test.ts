@@ -1,6 +1,20 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { AxiosResponse } from "axios";
 import type { Poll } from "@/types/jocasta";
-import { toCreatePayload, toUpdatePayload } from "@/api/polls/polls";
+import { toCreatePayload, toUpdatePayload, getPollById } from "@/api/polls/polls";
+import { axiosPollsInstance } from "@/api/axios";
+
+vi.mock("@/api/axios", () => ({
+  axiosPollsInstance: {
+    get: vi.fn(),
+    post: vi.fn(),
+  },
+}));
+
+const mockedGet = vi.mocked(axiosPollsInstance.get);
+
+const okPollResponse = (poll: Poll): AxiosResponse<Poll> =>
+  ({ data: poll } as unknown as AxiosResponse<Poll>);
 
 function basePoll(overrides: Partial<Poll> = {}): Poll {
   return {
@@ -100,5 +114,33 @@ describe("toCreatePayload", () => {
 
   it("passes a null end_time through as null", () => {
     expect(toCreatePayload(basePoll()).end_time).toBeNull();
+  });
+});
+
+describe("getPollById", () => {
+  beforeEach(() => {
+    mockedGet.mockReset();
+  });
+
+  it('requests /polls/31372 when given "id: 31372"', async () => {
+    mockedGet.mockResolvedValueOnce(okPollResponse(basePoll({ id: 31372 })));
+    await getPollById("id: 31372");
+    expect(mockedGet).toHaveBeenCalledWith("/polls/31372");
+  });
+
+  it('requests /polls/31372 when given "31372"', async () => {
+    mockedGet.mockResolvedValueOnce(okPollResponse(basePoll({ id: 31372 })));
+    await getPollById("31372");
+    expect(mockedGet).toHaveBeenCalledWith("/polls/31372");
+  });
+
+  it("throws before any request for prefixed non-integer input", async () => {
+    await expect(getPollById("id: 31372a")).rejects.toThrow(/invalid poll id/i);
+    expect(mockedGet).not.toHaveBeenCalled();
+  });
+
+  it("throws before any request for unprefixed non-numeric input", async () => {
+    await expect(getPollById("thor")).rejects.toThrow(/invalid poll id/i);
+    expect(mockedGet).not.toHaveBeenCalled();
   });
 });

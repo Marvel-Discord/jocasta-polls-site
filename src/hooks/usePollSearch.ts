@@ -8,19 +8,36 @@ import {
 } from "@/utils/polls";
 import { usePollsSearchContext } from "@/contexts/SearchContext";
 
+const ID_SEARCH_PREFIX_PATTERN = /^id:\s*/i;
+
+function stripIdSearchPrefix(value: string): string | null {
+  const trimmed = value.trim();
+  return ID_SEARCH_PREFIX_PATTERN.test(trimmed)
+    ? trimmed.replace(ID_SEARCH_PREFIX_PATTERN, "")
+    : null;
+}
+
 export function usePollSearch() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pollsContext = usePollsSearchContext();
 
-  const [searchValue, setSearchValue] = useState<string>(
-    searchParams.get("search") || ""
-  );
   const [searchType, setSearchType] = useState<PollSearchType>(() => {
     const typeParam = searchParams.get("type");
     return Object.values(PollSearchType).includes(typeParam as PollSearchType)
       ? (typeParam as PollSearchType)
       : PollSearchType.SEARCH;
+  });
+
+  const [searchValue, setSearchValue] = useState<string>(() => {
+    const rawSearch = searchParams.get("search") || "";
+    if (searchType === PollSearchType.ID) {
+      const stripped = stripIdSearchPrefix(rawSearch);
+      if (stripped !== null) {
+        return stripped;
+      }
+    }
+    return rawSearch;
   });
   const [selectedTag, setSelectedTag] = useState<number | null>(
     Number(searchParams.get("tag")) || null
@@ -46,23 +63,26 @@ export function usePollSearch() {
         setSearchType(newSearchType);
       }
 
-      if (
-        value.toLowerCase().startsWith("id:") &&
-        searchType === PollSearchType.SEARCH
-      ) {
+      const strippedValue = stripIdSearchPrefix(value);
+      if (strippedValue !== null) {
         setSearchType(PollSearchType.ID);
-        setSearchValue(value.substring(3).trim());
+        setSearchValue(strippedValue);
       } else {
         setSearchValue(value);
       }
 
+      const typeToSet =
+        strippedValue !== null
+          ? PollSearchType.ID
+          : newSearchType || searchType;
+      const valueToWrite =
+        strippedValue !== null ? strippedValue : value;
       const fullValue = (
-        (newSearchType || searchType) === PollSearchType.ID
-          ? `id: ${value}`
+        typeToSet === PollSearchType.ID
+          ? `id: ${valueToWrite}`
           : value
       ).trim();
 
-      const typeToSet = newSearchType || searchType;
       updateUrlParameters(router, searchParams, {
         search: fullValue !== "" ? fullValue : null,
         type: typeToSet === PollSearchType.SEARCH ? null : typeToSet,
