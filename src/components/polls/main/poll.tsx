@@ -281,6 +281,11 @@ export function PollCard({
       setCurrentTag(tag);
       setThreadQuestion(poll.thread_question || "");
       setWillDelete(false);
+      // A manager's view-mode reveal must not leak into the editor: drop the
+      // fetched tallies and reset the votes toggle to its edit-mode initial
+      // value, keeping edit-mode rendering unchanged.
+      setRevealedVotes(null);
+      setShowVotes(poll.show_voting);
     }
     prevEditableRef.current = editable;
   }, [editable, poll, tag, reset]);

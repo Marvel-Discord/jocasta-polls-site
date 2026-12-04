@@ -32,6 +32,16 @@ vi.mock("@/contexts/ChannelsContext", () => ({
   }),
 }));
 
+// jsdom lacks ResizeObserver, which the Radix Select rendered in edit mode
+// (via the card header's tag picker) requires.
+globalThis.ResizeObserver =
+  globalThis.ResizeObserver ??
+  (class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver);
+
 const manager: DiscordUserProfile = {
   id: "111",
   username: "manager",
@@ -116,5 +126,48 @@ describe("PollCard manager hidden-votes reveal", () => {
     fireEvent.click(screen.getByRole("button", { name: /votes are hidden/i }));
     expect(getPollVotesMock).not.toHaveBeenCalled();
     expect(screen.queryByText("67%")).not.toBeInTheDocument();
+  });
+
+  it("entering edit mode after a manager reveal drops the revealed tallies", async () => {
+    authState.user = manager;
+    getPollVotesMock.mockResolvedValueOnce([
+      { choice: 0, votes: 2 },
+      { choice: 1, votes: 1 },
+    ]);
+
+    const poll = basePoll({ show_voting: false, votes: null });
+
+    const { rerender } = render(
+      <Theme>
+        <PollCard poll={poll} guild={guild} />
+      </Theme>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /show votes/i }));
+    expect(await screen.findByText("67%")).toBeInTheDocument();
+    expect(screen.getByText("33%")).toBeInTheDocument();
+
+    // The same mounted card (same poll id) flips to edit mode at runtime,
+    // like PollList's editable={isPollEditable(poll)} does.
+    rerender(
+      <Theme>
+        <PollCard poll={poll} guild={guild} editable />
+      </Theme>
+    );
+
+    // Edit-mode rendering stays unchanged: no percents or tally bars from
+    // the view-mode reveal, and the votes toggle resets to its edit-mode
+    // initial state. The edit branch wins over the manager wording: the
+    // draft-false toggle reads "Votes: Hidden" + EyeClosed and stays enabled.
+    expect(screen.getByPlaceholderText("Question")).toBeInTheDocument();
+    expect(screen.queryByText("67%")).not.toBeInTheDocument();
+    expect(screen.queryByText("33%")).not.toBeInTheDocument();
+    const editToggleButton = screen.getByRole("button", {
+      name: /^votes: hidden$/i,
+    });
+    expect(editToggleButton).toBeEnabled();
+    expect(
+      editToggleButton.querySelector("svg.lucide-eye-closed")
+    ).toBeInTheDocument();
   });
 });
