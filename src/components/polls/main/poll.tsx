@@ -371,6 +371,13 @@ export function PollCard({
     [setField]
   );
 
+  const handleShowVotingChange = useCallback(
+    (checked: boolean) => {
+      setField("show_voting", checked);
+    },
+    [setField]
+  );
+
   const handleWillDeleteChange = useCallback(
     (newWillDelete: boolean) => {
       setWillDelete(newWillDelete);
@@ -481,13 +488,18 @@ export function PollCard({
       />
 
       <PollControls
-        poll={{ ...poll, thread_question: threadQuestion }}
+        poll={{
+          ...poll,
+          thread_question: threadQuestion,
+          show_voting: draft.show_voting,
+        }}
         showVotes={showVotes}
         setShowVotes={setShowVotes}
         editing={editable}
         onThreadQuestionChange={
           editable ? handleThreadQuestionChange : undefined
         }
+        onShowVotingChange={editable ? handleShowVotingChange : undefined}
       />
 
       {imageUrl && (
