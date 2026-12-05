@@ -38,7 +38,10 @@ function ProfileButton() {
   const isMobile = useIsMobile();
 
   return (
-    <Link href={`${config.apiUrlPolls}/auth`}>
+    <Link
+      href={`${config.apiUrlPolls}/auth`}
+      onClick={() => window.umami?.track("sign_in_click")}
+    >
       <Button variant="surface" color="gray" loading={loading}>
         <LogIn />
         {!isMobile && "Sign in with Discord"}
