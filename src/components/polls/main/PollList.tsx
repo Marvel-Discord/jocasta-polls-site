@@ -112,6 +112,12 @@ export function PollList({
                         if (p.tag !== undefined) created.tag = p.tag as number;
                         if (p.thread_question !== undefined)
                           created.thread_question = p.thread_question ?? "";
+                        if (p.show_question !== undefined)
+                          created.show_question = p.show_question;
+                        if (p.show_options !== undefined)
+                          created.show_options = p.show_options;
+                        if (p.show_voting !== undefined)
+                          created.show_voting = p.show_voting;
                         if (p.guild_id !== undefined && p.guild_id.toString() !== config.guildId)
                           logger.warn(
                             "Clipboard import guild_id mismatch — using configured guild_id:",

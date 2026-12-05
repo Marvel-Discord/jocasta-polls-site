@@ -119,6 +119,21 @@ function parseClipboardDate(
   return undefined;
 }
 
+// Optional boolean fields: undefined means "absent" (keep the default);
+// false must be honored, so presence is checked with !== undefined and
+// never truthiness. Only real booleans are accepted.
+function parseClipboardBoolean(
+  value: unknown,
+  idx: number,
+  field: string,
+  errors: string[]
+): boolean | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === "boolean") return value;
+  errors.push(`item ${idx + 1}: invalid ${field}`);
+  return undefined;
+}
+
 // Parser for clipboard poll data. Returns parsed polls and an array of error messages.
 export function parsePollsFromClipboard(
   input: string,
@@ -289,6 +304,26 @@ export function parsePollsFromClipboard(
     const thread_question =
       obj.thread_question != null ? String(obj.thread_question) : undefined;
 
+    // show_question / show_options / show_voting (optional booleans)
+    const show_question = parseClipboardBoolean(
+      obj.show_question,
+      idx,
+      "show_question",
+      errors,
+    );
+    const show_options = parseClipboardBoolean(
+      obj.show_options,
+      idx,
+      "show_options",
+      errors,
+    );
+    const show_voting = parseClipboardBoolean(
+      obj.show_voting,
+      idx,
+      "show_voting",
+      errors,
+    );
+
     // accept item even if some fields are missing; only skip if it's not
     // an object or a field validation blocked it
     if (blocked) return;
@@ -302,6 +337,9 @@ export function parsePollsFromClipboard(
       image: image as unknown as Poll["image"],
       description: description as unknown as Poll["description"],
       thread_question: thread_question as unknown as Poll["thread_question"],
+      show_question,
+      show_options,
+      show_voting,
     };
     polls.push(item);
   });
@@ -318,4 +356,7 @@ export function parsePollsFromClipboard(
 //   "image": string?,
 //   "description": string?,
 //   "thread_question": string?,
+//   "show_question": boolean?, // optional; defaults to true when absent
+//   "show_options": boolean?, // optional; defaults to true when absent
+//   "show_voting": boolean?, // optional; defaults to true when absent
 // }, {...}]

@@ -37,6 +37,7 @@ export function pollFieldsEqual(a: Poll, b: Poll): boolean {
     arraysEqual(a.choices, b.choices) &&
     datesEqual(a.start_time, b.start_time) &&
     datesEqual(a.end_time, b.end_time) &&
-    (a.thread_question ?? "") === (b.thread_question ?? "")
+    (a.thread_question ?? "") === (b.thread_question ?? "") &&
+    a.show_voting === b.show_voting
   );
 }

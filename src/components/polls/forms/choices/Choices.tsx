@@ -16,6 +16,7 @@ import {
 
 interface ChoicesProps {
   editable?: boolean;
+  managerVotesRevealed?: boolean;
   poll: Poll;
   setUserVote?: (vote: number | undefined) => void;
   setVotes?: (votes: Poll["votes"]) => void;
@@ -29,6 +30,7 @@ interface ChoicesProps {
 
 export function Choices({
   editable = false,
+  managerVotesRevealed = false,
   poll,
   setUserVote = () => {},
   setVotes = () => {},
@@ -84,7 +86,7 @@ export function Choices({
         enticer={editable && index === choices.length - 1 && !poll.published}
         editable={editable}
         userVote={userVote}
-        showVotes={showVotes && poll.show_voting}
+        showVotes={showVotes && (poll.show_voting || managerVotesRevealed)}
       />
     );
 

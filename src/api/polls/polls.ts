@@ -69,9 +69,13 @@ export const getPolls = async ({
 };
 
 export const getPollById = async (pollId: string): Promise<Poll> => {
+  const sanitizedPollId = (pollId ?? "").replace(/^\s*id:\s*/, "").trim();
+  if (!/^\d+$/.test(sanitizedPollId)) {
+    throw new Error(`Invalid poll id: ${JSON.stringify(pollId)}`);
+  }
   try {
     const response: AxiosResponse<Poll> = await axiosPollsInstance.get(
-      `/polls/${pollId ?? 0}`
+      `/polls/${sanitizedPollId}`
     );
     return response.data;
   } catch (error) {

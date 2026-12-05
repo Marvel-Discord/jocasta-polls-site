@@ -25,19 +25,23 @@ const ThreadQuestionButtonStyle = styled(Button).attrs({
 `;
 
 interface PollControlsProps {
+  onManagerVotesFetched?: (votes: number[]) => void;
   poll: Poll;
   showVotes: boolean;
   setShowVotes: Dispatch<SetStateAction<boolean>>;
   editing: boolean;
   onThreadQuestionChange?: (threadQuestion: string) => void;
+  onShowVotingChange?: (checked: boolean) => void;
 }
 
 export function PollControls({
+  onManagerVotesFetched,
   poll,
   showVotes,
   setShowVotes,
   editing,
   onThreadQuestionChange,
+  onShowVotingChange,
 }: PollControlsProps) {
   const [threadQuestionDialogOpen, setThreadQuestionDialogOpen] =
     useState(false);
@@ -65,6 +69,8 @@ export function PollControls({
           showVotes={showVotes}
           setShowVotes={setShowVotes}
           editing={editing}
+          onShowVotingChange={onShowVotingChange}
+          onManagerVotesFetched={onManagerVotesFetched}
         />
         {(poll.thread_question || editing) && (
           <ThreadQuestionButtonStyle onClick={handleThreadQuestion}>
