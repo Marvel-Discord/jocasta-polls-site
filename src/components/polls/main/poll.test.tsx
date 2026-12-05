@@ -171,3 +171,61 @@ describe("PollCard manager hidden-votes reveal", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("PollCard show voting discard", () => {
+  beforeEach(() => {
+    getPollVotesMock.mockReset();
+  });
+
+  it("view mode reflects the stored show_voting after discarding an edit that hid votes", () => {
+    authState.user = manager;
+    const poll = basePoll({ show_voting: true, votes: null });
+
+    const { rerender } = render(
+      <Theme>
+        <PollCard poll={poll} guild={guild} />
+      </Theme>
+    );
+
+    // The same mounted card (same poll id) flips to edit mode at runtime,
+    // like PollList's editable={isPollEditable(poll)} does.
+    rerender(
+      <Theme>
+        <PollCard poll={poll} guild={guild} editable />
+      </Theme>
+    );
+
+    // In edit mode the Show/Hide Votes button IS the show_voting draft
+    // toggle: the stored value renders first, then a click hides the draft.
+    const draftToggle = screen.getByRole("button", {
+      name: /^votes: visible$/i,
+    });
+    expect(draftToggle).toBeEnabled();
+    fireEvent.click(draftToggle);
+    expect(
+      screen.getByRole("button", { name: /^votes: hidden$/i })
+    ).toBeEnabled();
+
+    // Exit edit mode without saving: the discard must not leak the draft
+    // show_voting into view mode.
+    rerender(
+      <Theme>
+        <PollCard poll={poll} guild={guild} />
+      </Theme>
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /votes are hidden/i })
+    ).not.toBeInTheDocument();
+    const showVotesButton = screen.getByRole("button", {
+      name: /^show votes$/i,
+    });
+    expect(showVotesButton).toBeEnabled();
+
+    // The stored show_voting is visible: clicking toggles the vote display
+    // instead of triggering a manager reveal fetch.
+    fireEvent.click(showVotesButton);
+    expect(getPollVotesMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /hide votes/i })).toBeEnabled();
+  });
+});
