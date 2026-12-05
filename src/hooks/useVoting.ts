@@ -26,6 +26,7 @@ export function useVoting({
   setTotalVotes?: (total: number) => void;
 }) {
   const voteTimeout = useRef<NodeJS.Timeout | null>(null);
+  const hadPreviousVoteAtPathStart = useRef(false);
 
   async function handleVote(index: number) {
     if (!user || editable) {
@@ -68,11 +69,16 @@ export function useVoting({
 
     if (voteTimeout.current) {
       clearTimeout(voteTimeout.current);
+    } else {
+      hadPreviousVoteAtPathStart.current = userVote !== undefined;
     }
 
     voteTimeout.current = setTimeout(() => {
+      voteTimeout.current = null;
       if (choice !== undefined) {
-        window.umami?.track("vote_cast");
+        window.umami?.track(
+          hadPreviousVoteAtPathStart.current ? "vote_change" : "vote_cast"
+        );
       }
       postVote(poll.id, user.id, choice).catch((err) => {
         logger.error("Failed to post vote:", err);

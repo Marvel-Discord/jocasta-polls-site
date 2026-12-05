@@ -127,3 +127,90 @@ describe("useVoting vote_cast analytics", () => {
     expect(trackMock).toHaveBeenCalledWith("vote_cast");
   });
 });
+
+describe("useVoting vote_change analytics", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    postVoteMock.mockReset();
+    postVoteMock.mockResolvedValue(undefined);
+    trackMock.mockReset();
+    window.umami = { track: trackMock };
+  });
+
+  afterEach(() => {
+    delete window.umami;
+    vi.useRealTimers();
+  });
+
+  it("tracks vote_change when the user switches from an existing vote", async () => {
+    const { result } = renderVoting(0);
+
+    await act(async () => {
+      await result.current.handleVote(1);
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(DEBOUNCE_DELAY);
+    });
+
+    expect(postVoteMock).toHaveBeenCalledWith(1, "111", 1);
+    expect(trackMock).toHaveBeenCalledTimes(1);
+    expect(trackMock).toHaveBeenCalledWith("vote_change");
+  });
+
+  it("does not track any event when deselecting an existing vote", async () => {
+    const { result } = renderVoting(0);
+
+    await act(async () => {
+      await result.current.handleVote(0);
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(DEBOUNCE_DELAY);
+    });
+
+    expect(postVoteMock).toHaveBeenCalledWith(1, "111", undefined);
+    expect(trackMock).not.toHaveBeenCalled();
+  });
+
+  it("tracks vote_cast for the first vote and vote_change for a later switch, one path at a time", async () => {
+    const { result } = renderVoting();
+
+    await act(async () => {
+      await result.current.handleVote(0);
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(DEBOUNCE_DELAY);
+    });
+    expect(trackMock).toHaveBeenCalledTimes(1);
+    expect(trackMock).toHaveBeenCalledWith("vote_cast");
+
+    await act(async () => {
+      await result.current.handleVote(1);
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(DEBOUNCE_DELAY);
+    });
+    expect(trackMock).toHaveBeenCalledTimes(2);
+    expect(trackMock).toHaveBeenLastCalledWith("vote_change");
+  });
+
+  it("tracks a single vote_change when a switch from an existing vote is switched again before the debounce fires", async () => {
+    const { result } = renderVoting(1);
+
+    await act(async () => {
+      await result.current.handleVote(0);
+    });
+    await act(async () => {
+      await result.current.handleVote(1);
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(DEBOUNCE_DELAY);
+    });
+
+    expect(postVoteMock).toHaveBeenCalledTimes(1);
+    expect(postVoteMock).toHaveBeenCalledWith(1, "111", 1);
+    expect(trackMock).toHaveBeenCalledTimes(1);
+    expect(trackMock).toHaveBeenCalledWith("vote_change");
+  });
+});

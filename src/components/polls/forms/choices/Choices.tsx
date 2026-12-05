@@ -91,9 +91,20 @@ export function Choices({
     );
 
     if (!editable) {
+      const inServer = user?.guilds?.some(
+        (guild) => guild.id === poll.guild_id.toString()
+      );
+
       const choiceButton = (
         <ChoiceContainerButton
-          onClick={async () => await handleVote(index)}
+          onClick={async () => {
+            if (!user) {
+              window.umami?.track("vote_blocked", { reason: "anonymous" });
+            } else if (!inServer) {
+              window.umami?.track("vote_blocked", { reason: "not_in_server" });
+            }
+            await handleVote(index);
+          }}
           key={ChoiceLabelMap[index + 1]}
         >
           {choiceElement}
@@ -111,6 +122,7 @@ export function Choices({
               <Button
                 variant="ghost"
                 onClick={() => {
+                  window.umami?.track("sign_in_click");
                   router.push(`${config.apiUrlPolls}/auth`);
                 }}
               >
@@ -121,10 +133,6 @@ export function Choices({
         );
       }
 
-      const inServer = user?.guilds?.some(
-        (guild) => guild.id === poll.guild_id.toString()
-      );
-
       if (!inServer) {
         return (
           <ChoiceAlert
@@ -133,7 +141,11 @@ export function Choices({
             title="Not In Server"
             description="You need to join the Marvel Discord server to be able to vote."
             button={
-              <Link href="https://discord.gg/marvel" target="_blank">
+              <Link
+                href="https://discord.gg/marvel"
+                target="_blank"
+                onClick={() => window.umami?.track("join_server_click")}
+              >
                 <Button variant="ghost">Join Server</Button>
               </Link>
             }

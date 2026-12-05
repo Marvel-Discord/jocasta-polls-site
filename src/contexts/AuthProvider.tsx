@@ -16,6 +16,19 @@ interface AuthContextType {
   loading: boolean;
 }
 
+const LOGIN_RETURN_STORAGE_KEY = "umami_login_return";
+
+function trackLoginReturn() {
+  try {
+    if (sessionStorage.getItem(LOGIN_RETURN_STORAGE_KEY) === null) {
+      window.umami?.track("login_return");
+      sessionStorage.setItem(LOGIN_RETURN_STORAGE_KEY, "1");
+    }
+  } catch {
+    window.umami?.track("login_return");
+  }
+}
+
 const AuthContext = createContext<AuthContextType>({
   user: null,
   fetchUser: () => Promise.resolve(),
@@ -32,6 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await getUser()
       .then((userData) => {
         setUser(userData);
+        if (userData) {
+          trackLoginReturn();
+        }
       })
       .catch(() => {
         setUser(null);
