@@ -90,7 +90,7 @@ describe("PollCard manager hidden-votes reveal", () => {
     getPollVotesMock.mockReset();
   });
 
-  it("a manager clicking Show Votes on a hidden poll fetches and renders the tallies", async () => {
+  it("a manager on a hidden poll sees 'Show Hidden Votes' by default and a click fetches and renders the tallies", async () => {
     authState.user = manager;
     getPollVotesMock.mockResolvedValueOnce([
       { choice: 0, votes: 2 },
@@ -103,12 +103,26 @@ describe("PollCard manager hidden-votes reveal", () => {
       </Theme>
     );
 
+    // Default: never revealed — no tallies render and the manager-worded
+    // reveal button (EyeClosed icon) shows.
     expect(screen.queryByText("67%")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /show votes/i }));
+    const revealButton = screen.getByRole("button", {
+      name: /^show hidden votes$/i,
+    });
+    expect(revealButton).toBeEnabled();
+    expect(
+      revealButton.querySelector("svg.lucide-eye-closed")
+    ).toBeInTheDocument();
+    fireEvent.click(revealButton);
 
     expect(getPollVotesMock).toHaveBeenCalledWith(1);
     expect(await screen.findByText("67%")).toBeInTheDocument();
     expect(screen.getByText("33%")).toBeInTheDocument();
+    const hideButton = screen.getByRole("button", {
+      name: /^hide hidden votes$/i,
+    });
+    expect(hideButton).toBeEnabled();
+    expect(hideButton.querySelector("svg.lucide-eye")).toBeInTheDocument();
   });
 
   it("a non-manager gets no fetch and no tallies on a hidden poll", () => {
@@ -143,7 +157,7 @@ describe("PollCard manager hidden-votes reveal", () => {
       </Theme>
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /show votes/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^show hidden votes$/i }));
     expect(await screen.findByText("67%")).toBeInTheDocument();
     expect(screen.getByText("33%")).toBeInTheDocument();
 

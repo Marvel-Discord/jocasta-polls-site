@@ -136,12 +136,14 @@ describe("talliesToVoteCounts", () => {
 });
 
 describe("ShowVotesButton manager reveal gating", () => {
-  it("stays enabled for a manager on a hidden poll", () => {
+  it("stays enabled with 'Show Hidden Votes' for a manager on a hidden poll", () => {
     authState.user = manager;
     renderButton(hiddenPoll);
-    expect(
-      screen.getByRole("button", { name: /show votes/i })
-    ).toBeEnabled();
+    const button = screen.getByRole("button", {
+      name: /^show hidden votes$/i,
+    });
+    expect(button).toBeEnabled();
+    expect(button.querySelector("svg.lucide-eye-closed")).toBeInTheDocument();
   });
 
   it("is disabled with 'Votes are hidden' for a non-manager on a hidden poll", () => {
@@ -203,7 +205,9 @@ describe("ShowVotesButton manager reveal fetch", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /show votes/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^show hidden votes$/i })
+    );
 
     await waitFor(() =>
       expect(onManagerVotesFetched).toHaveBeenCalledWith([2, 1])
@@ -231,7 +235,9 @@ describe("ShowVotesButton manager reveal fetch", () => {
         onManagerVotesFetched={onManagerVotesFetched}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: /show votes/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^show hidden votes$/i })
+    );
     await waitFor(() =>
       expect(onManagerVotesFetched).toHaveBeenCalledWith([2, 1])
     );
@@ -244,7 +250,12 @@ describe("ShowVotesButton manager reveal fetch", () => {
         onManagerVotesFetched={onManagerVotesFetched}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: /hide votes/i }));
+    const hideButton = screen.getByRole("button", {
+      name: /^hide hidden votes$/i,
+    });
+    expect(hideButton).toBeEnabled();
+    expect(hideButton.querySelector("svg.lucide-eye")).toBeInTheDocument();
+    fireEvent.click(hideButton);
 
     expect(getPollVotesMock).toHaveBeenCalledTimes(1);
     expect(onManagerVotesFetched).toHaveBeenCalledTimes(1);
@@ -290,13 +301,17 @@ describe("ShowVotesButton manager reveal rendering", () => {
 
     expect(screen.queryByText("67%")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /show votes/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^show hidden votes$/i })
+    );
 
     expect(await screen.findByText("67%")).toBeInTheDocument();
     expect(screen.getByText("33%")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /hide votes/i })
-    ).toBeEnabled();
+    const hideButton = screen.getByRole("button", {
+      name: /^hide hidden votes$/i,
+    });
+    expect(hideButton).toBeEnabled();
+    expect(hideButton.querySelector("svg.lucide-eye")).toBeInTheDocument();
   });
 
   it("hidden percentages stay absent before the reveal and for non-managers", async () => {
@@ -317,7 +332,9 @@ describe("ShowVotesButton manager reveal rendering", () => {
 
     render(<RevealHarness poll={hiddenPoll} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /show votes/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^show hidden votes$/i })
+    );
 
     await waitFor(() => expect(toastErrorMock).toHaveBeenCalledTimes(1));
     // The message must not leak any vote data.

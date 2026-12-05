@@ -1,10 +1,38 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useState } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
-import type { Poll } from "@/types/jocasta";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import type { Poll, DiscordUserProfile } from "@/types/jocasta";
 import { PollControls } from "@/components/polls/forms/choices/PollControls";
 import { useDraft } from "@/hooks/useDraft";
 import { pollFieldsEqual } from "@/utils/polls";
+
+const { authState, getPollVotesMock } = vi.hoisted(() => ({
+  authState: {
+    user: null as import("@/types/jocasta").DiscordUserProfile | null,
+  },
+  getPollVotesMock: vi.fn(),
+}));
+
+vi.mock("@/contexts/AuthProvider", () => ({
+  useAuthContext: () => authState,
+}));
+
+vi.mock("@/api/polls/votes", () => ({
+  getPollVotes: getPollVotesMock,
+  postVote: vi.fn(),
+  getUserVotes: vi.fn(),
+}));
+
+vi.mock("sonner", () => ({
+  toast: { error: vi.fn() },
+}));
+
+const manager: DiscordUserProfile = {
+  id: "111",
+  username: "manager",
+  isManager: true,
+  guilds: [{ id: "1", name: "Marvel" }],
+};
 
 function basePoll(overrides: Partial<Poll> = {}): Poll {
   return {
@@ -82,6 +110,11 @@ function getVotesButton() {
 }
 
 describe("PollControls show voting toggle", () => {
+  beforeEach(() => {
+    authState.user = null;
+    getPollVotesMock.mockReset();
+  });
+
   it("edit mode with voting enabled shows Votes: Visible and clicking calls onShowVotingChange(false)", () => {
     const onShowVotingChange = vi.fn();
     render(
@@ -186,5 +219,40 @@ describe("PollControls show voting toggle", () => {
     const button = getVotesButton();
     expect(button).not.toBeDisabled();
     expect(button).not.toHaveTextContent("Votes are hidden");
+  });
+
+  it("view mode forwards a manager reveal: the hidden-votes button fetches and reports tallies", async () => {
+    authState.user = manager;
+    getPollVotesMock.mockResolvedValueOnce([
+      { choice: 0, votes: 2 },
+      { choice: 1, votes: 1 },
+    ]);
+    const onManagerVotesFetched = vi.fn();
+    const setShowVotes = vi.fn<React.Dispatch<React.SetStateAction<boolean>>>(
+      () => {}
+    );
+
+    render(
+      <PollControls
+        poll={basePoll({ show_voting: false })}
+        showVotes={false}
+        setShowVotes={setShowVotes}
+        editing={false}
+        onManagerVotesFetched={onManagerVotesFetched}
+      />
+    );
+
+    const button = screen.getByRole("button", {
+      name: /^show hidden votes$/i,
+    });
+    expect(button).toBeEnabled();
+
+    fireEvent.click(button);
+
+    await waitFor(() =>
+      expect(onManagerVotesFetched).toHaveBeenCalledWith([2, 1])
+    );
+    expect(getPollVotesMock).toHaveBeenCalledWith(1);
+    expect(setShowVotes).toHaveBeenCalledWith(true);
   });
 });

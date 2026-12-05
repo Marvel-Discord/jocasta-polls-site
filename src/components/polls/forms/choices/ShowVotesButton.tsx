@@ -97,7 +97,7 @@ export function ShowVotesButton({
         )
       ) : showVotes ? (
         <>
-          Hide Votes
+          {showVoting ? "Hide Votes" : "Hide Hidden Votes"}
           <Eye size="0.8rem" />
         </>
       ) : !showVoting && !managerCanReveal ? (
@@ -107,7 +107,7 @@ export function ShowVotesButton({
         </>
       ) : (
         <>
-          Show Votes
+          {showVoting ? "Show Votes" : "Show Hidden Votes"}
           <EyeClosed size="0.8rem" />
         </>
       )}
