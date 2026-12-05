@@ -3,7 +3,6 @@ import { Button } from "@radix-ui/themes";
 import styled from "styled-components";
 import type { Poll } from "@/types/jocasta";
 import { ShowVotesButton } from "./ShowVotesButton";
-import { ShowVotingCheckbox } from "./ShowVotingCheckbox";
 import { ThreadQuestionDialog } from "./ThreadQuestionDialog";
 import { MessageCircleQuestion } from "lucide-react";
 
@@ -68,13 +67,8 @@ export function PollControls({
           showVotes={showVotes}
           setShowVotes={setShowVotes}
           editing={editing}
+          onShowVotingChange={onShowVotingChange}
         />
-        {editing && (
-          <ShowVotingCheckbox
-            showVoting={poll.show_voting}
-            onShowVotingChange={onShowVotingChange ?? (() => {})}
-          />
-        )}
         {(poll.thread_question || editing) && (
           <ThreadQuestionButtonStyle onClick={handleThreadQuestion}>
             <MessageCircleQuestion size={16} />

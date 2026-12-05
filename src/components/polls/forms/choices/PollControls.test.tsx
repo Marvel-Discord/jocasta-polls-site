@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import type { Poll } from "@/types/jocasta";
 import { PollControls } from "@/components/polls/forms/choices/PollControls";
@@ -33,18 +34,28 @@ function basePoll(overrides: Partial<Poll> = {}): Poll {
 }
 
 // Mirrors PollCard's wiring: in edit mode the poll object passed to
-// PollControls carries the DRAFT show_voting, and changes funnel through
+// PollControls carries the DRAFT show_voting and changes funnel through
 // setField so the draft flips and turns dirty (the save flow then includes
-// show_voting). In view mode it carries the STORED poll.show_voting, so a
-// discarded draft never leaks into view mode.
+// show_voting). The votes button toggles the draft in edit mode and the
+// local view state in view mode. In view mode the poll object carries the
+// STORED poll.show_voting, so a discarded draft never leaks into view mode.
+// An injected onShowVotingChange spy replaces the setField handler in edit
+// mode (verifying the callback contract); in view mode it is passed straight
+// through to verify it is never invoked there.
 function EditablePollControlsHarness({
   poll,
   editing = true,
+  onShowVotingChange,
 }: {
   poll: Poll;
   editing?: boolean;
+  onShowVotingChange?: (checked: boolean) => void;
 }) {
   const { draft, setField, dirty } = useDraft(poll, pollFieldsEqual);
+  const [showVotes, setShowVotes] = useState(poll.show_voting);
+  const handleShowVotingChange =
+    onShowVotingChange ??
+    ((checked: boolean) => setField("show_voting", checked));
   return (
     <>
       <PollControls
@@ -52,67 +63,127 @@ function EditablePollControlsHarness({
           ...poll,
           show_voting: editing ? draft.show_voting : poll.show_voting,
         }}
-        showVotes={draft.show_voting}
-        setShowVotes={() => {}}
+        showVotes={showVotes}
+        setShowVotes={setShowVotes}
         editing={editing}
         onShowVotingChange={
-          editing ? (checked) => setField("show_voting", checked) : undefined
+          editing ? handleShowVotingChange : onShowVotingChange
         }
       />
+      <span data-testid="view-show-votes">{String(showVotes)}</span>
       <span data-testid="draft-show-voting">{String(draft.show_voting)}</span>
       <span data-testid="draft-dirty">{String(dirty)}</span>
     </>
   );
 }
 
-function getShowVotingCheckbox() {
-  return screen.getByRole("checkbox", { name: /show votes/i });
+function getVotesButton() {
+  return screen.getByRole("button", { name: /votes/i });
 }
 
 describe("PollControls show voting toggle", () => {
-  it("renders the Show votes checkbox only in edit mode", () => {
-    const { unmount } = render(<EditablePollControlsHarness poll={basePoll()} />);
-    expect(getShowVotingCheckbox()).toBeInTheDocument();
-    unmount();
-
-    render(<EditablePollControlsHarness poll={basePoll()} editing={false} />);
-    expect(
-      screen.queryByRole("checkbox", { name: /show votes/i })
-    ).not.toBeInTheDocument();
-  });
-
-  it("reflects the poll's current show_voting (unchecked when false)", () => {
+  it("edit mode with voting enabled shows Hide Votes and clicking calls onShowVotingChange(false)", () => {
+    const onShowVotingChange = vi.fn();
     render(
-      <EditablePollControlsHarness poll={basePoll({ show_voting: false })} />
+      <EditablePollControlsHarness
+        poll={basePoll()}
+        onShowVotingChange={onShowVotingChange}
+      />
     );
-    expect(getShowVotingCheckbox()).not.toBeChecked();
+
+    const button = getVotesButton();
+    expect(button).toHaveTextContent("Hide Votes");
+
+    fireEvent.click(button);
+
+    expect(onShowVotingChange).toHaveBeenCalledTimes(1);
+    expect(onShowVotingChange).toHaveBeenCalledWith(false);
   });
 
-  it("clicking the checkbox flips the draft show_voting and marks the draft dirty", () => {
-    render(<EditablePollControlsHarness poll={basePoll()} />);
-    expect(getShowVotingCheckbox()).toBeChecked();
-    expect(screen.getByTestId("draft-dirty")).toHaveTextContent("false");
+  it("edit mode with voting disabled keeps the button enabled and clicking calls onShowVotingChange(true)", () => {
+    const onShowVotingChange = vi.fn();
+    render(
+      <EditablePollControlsHarness
+        poll={basePoll({ show_voting: false })}
+        onShowVotingChange={onShowVotingChange}
+      />
+    );
 
-    fireEvent.click(getShowVotingCheckbox());
+    const button = getVotesButton();
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveTextContent("Show Votes");
+    expect(button).not.toHaveTextContent("Votes are hidden");
+    expect(button.querySelector("svg")).toBeInTheDocument();
+
+    fireEvent.click(button);
+
+    expect(onShowVotingChange).toHaveBeenCalledTimes(1);
+    expect(onShowVotingChange).toHaveBeenCalledWith(true);
+  });
+
+  it("edit-mode clicks flip the draft show_voting without touching the local view state", () => {
+    render(<EditablePollControlsHarness poll={basePoll()} />);
+
+    const button = getVotesButton();
+    expect(screen.getByTestId("draft-show-voting")).toHaveTextContent("true");
+    expect(screen.getByTestId("draft-dirty")).toHaveTextContent("false");
+    expect(screen.getByTestId("view-show-votes")).toHaveTextContent("true");
+
+    fireEvent.click(button);
 
     expect(screen.getByTestId("draft-show-voting")).toHaveTextContent("false");
     expect(screen.getByTestId("draft-dirty")).toHaveTextContent("true");
-    expect(getShowVotingCheckbox()).not.toBeChecked();
+    expect(screen.getByTestId("view-show-votes")).toHaveTextContent("true");
+    expect(button).toHaveTextContent("Show Votes");
+  });
+
+  it("view-mode clicks toggle the local view state and never call onShowVotingChange", () => {
+    const onShowVotingChange = vi.fn();
+    render(
+      <EditablePollControlsHarness
+        poll={basePoll()}
+        editing={false}
+        onShowVotingChange={onShowVotingChange}
+      />
+    );
+
+    const button = getVotesButton();
+    expect(button).toHaveTextContent("Hide Votes");
+
+    fireEvent.click(button);
+
+    expect(screen.getByTestId("view-show-votes")).toHaveTextContent("false");
+    expect(button).toHaveTextContent("Show Votes");
+    expect(onShowVotingChange).not.toHaveBeenCalled();
+  });
+
+  it("view mode with voting disabled stays locked", () => {
+    render(
+      <EditablePollControlsHarness
+        poll={basePoll({ show_voting: false })}
+        editing={false}
+      />
+    );
+
+    const button = getVotesButton();
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent("Votes are hidden");
   });
 
   it("renders the stored show_voting in view mode after a discard", () => {
     const poll = basePoll();
     const view = render(<EditablePollControlsHarness poll={poll} />);
-    fireEvent.click(getShowVotingCheckbox());
+
+    fireEvent.click(getVotesButton());
     expect(screen.getByTestId("draft-show-voting")).toHaveTextContent("false");
+    expect(screen.getByTestId("draft-dirty")).toHaveTextContent("true");
 
     // Exiting edit mode discards the edits; view mode must render the stored
     // poll.show_voting, not the discarded draft value.
     view.rerender(<EditablePollControlsHarness poll={poll} editing={false} />);
 
-    const showVotesButton = screen.getByRole("button", { name: /votes/i });
-    expect(showVotesButton).not.toBeDisabled();
-    expect(showVotesButton).toHaveTextContent("Show Votes");
-    expect(showVotesButton).not.toHaveTextContent("Votes are hidden");
+    const button = getVotesButton();
+    expect(button).not.toBeDisabled();
+    expect(button).not.toHaveTextContent("Votes are hidden");
   });
 });

@@ -9,6 +9,7 @@ interface ShowVotesButtonProps {
   poll: Poll;
   setShowVotes: Dispatch<SetStateAction<boolean>>;
   showVotes: boolean;
+  onShowVotingChange?: (checked: boolean) => void;
 }
 
 export function ShowVotesButton({
@@ -16,39 +17,47 @@ export function ShowVotesButton({
   poll,
   setShowVotes,
   showVotes,
+  onShowVotingChange,
 }: ShowVotesButtonProps) {
   const showVoting = poll?.show_voting;
 
   return (
     <ShowVotesButtonStyle
       onClick={() => {
+        if (editing) {
+          onShowVotingChange?.(!poll.show_voting);
+          return;
+        }
         setShowVotes((prev) => !prev);
       }}
-      disabled={!showVoting}
+      disabled={!showVoting && !editing}
     >
-      {showVotes ? (
+      {editing ? (
+        showVoting ? (
+          <>
+            Hide Votes
+            <Lock size="0.8rem" />
+          </>
+        ) : (
+          <>
+            Show Votes
+            <LockOpen size="0.8rem" />
+          </>
+        )
+      ) : showVotes ? (
         <>
           Hide Votes
-          {editing ? <Lock size="0.8rem" /> : <Eye size="0.8rem" />}
+          <Eye size="0.8rem" />
+        </>
+      ) : !showVoting ? (
+        <>
+          Votes are hidden
+          <Lock size="0.8rem" />
         </>
       ) : (
         <>
-          {editing ? (
-            <>
-              Show Votes
-              <LockOpen size="0.8rem" />
-            </>
-          ) : !showVoting ? (
-            <>
-              Votes are hidden
-              <Lock size="0.8rem" />
-            </>
-          ) : (
-            <>
-              Show Votes
-              <EyeClosed size="0.8rem" />
-            </>
-          )}
+          Show Votes
+          <EyeClosed size="0.8rem" />
         </>
       )}
     </ShowVotesButtonStyle>
