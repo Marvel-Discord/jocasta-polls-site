@@ -71,6 +71,9 @@ export function useVoting({
     }
 
     voteTimeout.current = setTimeout(() => {
+      if (choice !== undefined) {
+        window.umami?.track("vote_cast");
+      }
       postVote(poll.id, user.id, choice).catch((err) => {
         logger.error("Failed to post vote:", err);
       });
