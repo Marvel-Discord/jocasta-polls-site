@@ -82,7 +82,7 @@ function getVotesButton() {
 }
 
 describe("PollControls show voting toggle", () => {
-  it("edit mode with voting enabled shows Hide Votes and clicking calls onShowVotingChange(false)", () => {
+  it("edit mode with voting enabled shows Votes: Visible and clicking calls onShowVotingChange(false)", () => {
     const onShowVotingChange = vi.fn();
     render(
       <EditablePollControlsHarness
@@ -92,7 +92,8 @@ describe("PollControls show voting toggle", () => {
     );
 
     const button = getVotesButton();
-    expect(button).toHaveTextContent("Hide Votes");
+    expect(button).toHaveTextContent("Votes: Visible");
+    expect(button.querySelector("svg.lucide-eye")).toBeInTheDocument();
 
     fireEvent.click(button);
 
@@ -111,9 +112,9 @@ describe("PollControls show voting toggle", () => {
 
     const button = getVotesButton();
     expect(button).not.toBeDisabled();
-    expect(button).toHaveTextContent("Show Votes");
+    expect(button).toHaveTextContent("Votes: Hidden");
     expect(button).not.toHaveTextContent("Votes are hidden");
-    expect(button.querySelector("svg")).toBeInTheDocument();
+    expect(button.querySelector("svg.lucide-eye-closed")).toBeInTheDocument();
 
     fireEvent.click(button);
 
@@ -134,7 +135,7 @@ describe("PollControls show voting toggle", () => {
     expect(screen.getByTestId("draft-show-voting")).toHaveTextContent("false");
     expect(screen.getByTestId("draft-dirty")).toHaveTextContent("true");
     expect(screen.getByTestId("view-show-votes")).toHaveTextContent("true");
-    expect(button).toHaveTextContent("Show Votes");
+    expect(button).toHaveTextContent("Votes: Hidden");
   });
 
   it("view-mode clicks toggle the local view state and never call onShowVotingChange", () => {

@@ -1,6 +1,6 @@
 import React, { type Dispatch, type SetStateAction } from "react";
 import { Text, Skeleton } from "@radix-ui/themes";
-import { Eye, EyeClosed, Lock, LockOpen } from "lucide-react";
+import { Eye, EyeClosed, Lock } from "lucide-react";
 import type { Poll } from "@/types/jocasta";
 import { ShowVotesButtonStyle } from "./styles";
 
@@ -35,13 +35,13 @@ export function ShowVotesButton({
       {editing ? (
         showVoting ? (
           <>
-            Hide Votes
-            <Lock size="0.8rem" />
+            Votes: Visible
+            <Eye size="0.8rem" />
           </>
         ) : (
           <>
-            Show Votes
-            <LockOpen size="0.8rem" />
+            Votes: Hidden
+            <EyeClosed size="0.8rem" />
           </>
         )
       ) : showVotes ? (
