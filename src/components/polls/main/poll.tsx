@@ -491,7 +491,7 @@ export function PollCard({
         poll={{
           ...poll,
           thread_question: threadQuestion,
-          show_voting: draft.show_voting,
+          show_voting: editable ? draft.show_voting : poll.show_voting,
         }}
         showVotes={showVotes}
         setShowVotes={setShowVotes}

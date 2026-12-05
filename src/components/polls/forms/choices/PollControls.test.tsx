@@ -32,9 +32,11 @@ function basePoll(overrides: Partial<Poll> = {}): Poll {
   };
 }
 
-// Mirrors PollCard's wiring: the poll object passed to PollControls carries
-// the DRAFT show_voting, and changes funnel through setField so the draft
-// flips and turns dirty (the save flow then includes show_voting).
+// Mirrors PollCard's wiring: in edit mode the poll object passed to
+// PollControls carries the DRAFT show_voting, and changes funnel through
+// setField so the draft flips and turns dirty (the save flow then includes
+// show_voting). In view mode it carries the STORED poll.show_voting, so a
+// discarded draft never leaks into view mode.
 function EditablePollControlsHarness({
   poll,
   editing = true,
@@ -46,7 +48,10 @@ function EditablePollControlsHarness({
   return (
     <>
       <PollControls
-        poll={{ ...poll, show_voting: draft.show_voting }}
+        poll={{
+          ...poll,
+          show_voting: editing ? draft.show_voting : poll.show_voting,
+        }}
         showVotes={draft.show_voting}
         setShowVotes={() => {}}
         editing={editing}
@@ -93,5 +98,21 @@ describe("PollControls show voting toggle", () => {
     expect(screen.getByTestId("draft-show-voting")).toHaveTextContent("false");
     expect(screen.getByTestId("draft-dirty")).toHaveTextContent("true");
     expect(getShowVotingCheckbox()).not.toBeChecked();
+  });
+
+  it("renders the stored show_voting in view mode after a discard", () => {
+    const poll = basePoll();
+    const view = render(<EditablePollControlsHarness poll={poll} />);
+    fireEvent.click(getShowVotingCheckbox());
+    expect(screen.getByTestId("draft-show-voting")).toHaveTextContent("false");
+
+    // Exiting edit mode discards the edits; view mode must render the stored
+    // poll.show_voting, not the discarded draft value.
+    view.rerender(<EditablePollControlsHarness poll={poll} editing={false} />);
+
+    const showVotesButton = screen.getByRole("button", { name: /votes/i });
+    expect(showVotesButton).not.toBeDisabled();
+    expect(showVotesButton).toHaveTextContent("Show Votes");
+    expect(showVotesButton).not.toHaveTextContent("Votes are hidden");
   });
 });
