@@ -11,10 +11,13 @@ import {
   truncateUtf8,
 } from "@/lib/embed/text";
 
-const API_BASE =
-  process.env.POLLS_API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL_POLLS;
-const PUBLIC_API_BASE =
-  process.env.NEXT_PUBLIC_API_URL_POLLS ?? "https://polls-api.marvelcord.com/api/v1";
+const API_BASE = (
+  process.env.POLLS_API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL_POLLS
+)?.replace(/\/+$/, "");
+const PUBLIC_API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL_POLLS ??
+  "https://polls-api.marvelcord.com/api/v1"
+).replace(/\/+$/, "");
 const SITE_BASE = config.publicBaseUrl ?? "https://polls.marvelcord.com";
 const RED_ACCENT = 0xea2328;
 const FETCH_TIMEOUT_MS = 4000;
@@ -52,17 +55,28 @@ export interface PollEmbedData {
   data: PayloadData;
 }
 
-async function fetchJson<T>(path: string): Promise<T | null> {
+export type PollEmbedFailureKind = "not_found" | "upstream";
+
+export type PollEmbedResolution =
+  | { ok: true; poll: ApiPoll; data: PayloadData }
+  | { ok: false; kind: PollEmbedFailureKind };
+
+type FetchOutcome<T> =
+  | { ok: true; data: T }
+  | { ok: false; kind: PollEmbedFailureKind };
+
+async function fetchJson<T>(path: string): Promise<FetchOutcome<T>> {
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    if (!response.ok) return null;
-    return (await response.json()) as T;
+    if (response.status === 404) return { ok: false, kind: "not_found" };
+    if (!response.ok) return { ok: false, kind: "upstream" };
+    return { ok: true, data: (await response.json()) as T };
   } catch {
-    return null;
+    return { ok: false, kind: "upstream" };
   }
 }
 
@@ -86,7 +100,7 @@ function orderParams(order: Order): { order: string; orderDir: string } {
   };
 }
 
-async function fetchPoll(pollId: number): Promise<ApiPoll | null> {
+async function fetchPoll(pollId: number): Promise<FetchOutcome<ApiPoll>> {
   return fetchJson<ApiPoll>(`/polls/${pollId}`);
 }
 
@@ -112,11 +126,13 @@ async function fetchPolls({
   });
   if (search !== undefined) params.set("search", search);
   if (tag !== undefined) params.set("tag", String(tag));
-  return fetchJson<ApiListResponse>(`/polls?${params.toString()}`);
+  const outcome = await fetchJson<ApiListResponse>(`/polls?${params.toString()}`);
+  return outcome.ok ? outcome.data : null;
 }
 
 async function fetchTagList(): Promise<ApiTagData[] | null> {
-  return fetchJson<ApiTagData[]>("/tags");
+  const outcome = await fetchJson<ApiTagData[]>("/tags");
+  return outcome.ok ? outcome.data : null;
 }
 
 function discordMessageUrl(poll: ApiPoll): string | undefined {
@@ -155,10 +171,12 @@ export function pollEmbedData(poll: ApiPoll): PayloadData {
 
 export async function resolvePollEmbed(
   pollId: number
-): Promise<PollEmbedData | null> {
-  const poll = await fetchPoll(pollId);
-  if (poll === null || !isPublished(poll)) return null;
-  return { poll, data: pollEmbedData(poll) };
+): Promise<PollEmbedResolution> {
+  const outcome = await fetchPoll(pollId);
+  if (!outcome.ok) return { ok: false, kind: outcome.kind };
+  const poll = outcome.data;
+  if (!isPublished(poll)) return { ok: false, kind: "not_found" };
+  return { ok: true, poll, data: pollEmbedData(poll) };
 }
 
 function brandEmbedData(): PayloadData {
@@ -294,7 +312,7 @@ export async function resolveEmbedData(
   switch (target.kind) {
     case "poll": {
       const resolved = await resolvePollEmbed(target.pollId);
-      return resolved !== null ? resolved.data : homeEmbedData();
+      return resolved.ok ? resolved.data : homeEmbedData();
     }
     case "search":
       return searchEmbedData(target);

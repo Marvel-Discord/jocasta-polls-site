@@ -17,7 +17,15 @@ interface PollPageProps {
 
 const RED_ACCENT = 0xea2328;
 
-const loadPoll = cache(async (pollId: number) => resolvePollEmbed(pollId));
+const loadPoll = cache(async (pollId: number) => {
+  const resolution = await resolvePollEmbed(pollId);
+  if (!resolution.ok && resolution.kind === "upstream") {
+    throw new Error(
+      `Poll ${pollId} could not be loaded: polls API is unavailable (upstream failure)`
+    );
+  }
+  return resolution;
+});
 
 function parsePollId(raw: string): number | null {
   if (!/^\d+$/.test(raw)) return null;
@@ -58,7 +66,7 @@ export async function generateMetadata({
   const { id } = await params;
   const pollId = parsePollId(id);
   const resolved = pollId !== null ? await loadPoll(pollId) : null;
-  if (resolved === null) return {};
+  if (resolved === null || !resolved.ok) return {};
   const dims = await probeOgImageDims(resolved.data.og.imageUrl);
   return toMetadata(resolved.data.og, dims);
 }
@@ -70,7 +78,10 @@ export async function generateViewport({
   const pollId = parsePollId(id);
   const resolved = pollId !== null ? await loadPoll(pollId) : null;
   return {
-    themeColor: resolved !== null ? resolved.data.og.themeColor : intToColorHex(RED_ACCENT),
+    themeColor:
+      resolved !== null && resolved.ok
+        ? resolved.data.og.themeColor
+        : intToColorHex(RED_ACCENT),
   };
 }
 
@@ -78,7 +89,7 @@ export default async function PollPage({ params }: PollPageProps) {
   const { id } = await params;
   const pollId = parsePollId(id);
   const resolved = pollId !== null ? await loadPoll(pollId) : null;
-  if (resolved === null) notFound();
+  if (resolved === null || !resolved.ok) notFound();
   const { poll, data } = resolved;
   const tagName = poll.tag_data?.name ?? null;
   const tagColor = poll.tag_data?.colour ?? RED_ACCENT;
