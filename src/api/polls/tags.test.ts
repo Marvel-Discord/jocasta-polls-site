@@ -12,10 +12,10 @@ const postMock = vi.mocked(axiosPollsInstance.post);
 
 const changes: Partial<Omit<Tag, "tag">> = {
   name: "Best of 2026",
-  channel_id: 1109032560471842826n,
+  channel_id: BigInt("1109032560471842826"),
   colour: 15344425,
   end_message: null,
-  end_message_role_ids: [1001366301954015282n],
+  end_message_role_ids: [BigInt("1001366301954015282")],
   end_message_ping: true,
   end_message_self_assign: true,
   end_message_replace: true,

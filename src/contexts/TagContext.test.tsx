@@ -19,8 +19,8 @@ function makeTag(): Tag {
   return {
     tag: 57722,
     name: "Best of 2026",
-    guild_id: 281648235557421056n,
-    channel_id: 1109032560471842826n,
+    guild_id: BigInt("281648235557421056"),
+    channel_id: BigInt("1109032560471842826"),
     crosspost_channels: [],
     crosspost_servers: [],
     current_num: 12,

@@ -6,8 +6,8 @@ vi.mock("@/api/polls/tags", () => ({
     {
       tag: 1,
       name: "comics",
-      guild_id: 1n,
-      channel_id: 2n,
+      guild_id: BigInt("1"),
+      channel_id: BigInt("2"),
       crosspost_channels: [],
       crosspost_servers: [],
       current_num: null,

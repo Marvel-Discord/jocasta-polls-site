@@ -19,8 +19,8 @@ function makeExistingTag(): Tag {
   return {
     tag: 57722,
     name: "Best of 2026",
-    guild_id: 281648235557421056n,
-    channel_id: 1109032560471842826n,
+    guild_id: BigInt("281648235557421056"),
+    channel_id: BigInt("1109032560471842826"),
     crosspost_channels: [],
     crosspost_servers: [],
     current_num: 12,
@@ -28,7 +28,7 @@ function makeExistingTag(): Tag {
     end_message: "Click below!",
     end_message_latest_ids: [],
     end_message_replace: false,
-    end_message_role_ids: [1001366301954015282n],
+      end_message_role_ids: [BigInt("1001366301954015282")],
     end_message_ping: true,
     end_message_self_assign: true,
     persistent: true,
@@ -65,10 +65,10 @@ describe("useTagForm existing-tag update", () => {
     expect(tagId).toBe(57722);
     expect(changes).toEqual({
       name: "Best of 2026",
-      channel_id: 1109032560471842826n,
+      channel_id: BigInt("1109032560471842826"),
       colour: 15344425,
       end_message: "Click below!",
-      end_message_role_ids: [1001366301954015282n],
+    end_message_role_ids: [BigInt("1001366301954015282")],
       end_message_ping: true,
       end_message_self_assign: true,
       end_message_replace: true,
