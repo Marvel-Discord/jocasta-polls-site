@@ -1,3 +1,4 @@
+import config from "@/app/config/config";
 import {
   filterDescriptionWithRegex,
   getTagColors,
@@ -15,6 +16,7 @@ import {
   DropdownMenu,
   Flex,
   HoverCard,
+  IconButton,
   Link,
   Select,
   Skeleton,
@@ -26,12 +28,14 @@ import {
   Calendar,
   CalendarPlus,
   CalendarX2,
+  Check,
   ExternalLink,
   Info,
   type LucideProps,
   MessagesSquare,
   Palette,
   PencilLine,
+  Share2,
   Tag as LucideTag,
   Vote,
   Hash,
@@ -895,6 +899,41 @@ function InfoTagAddDropdown({
   );
 }
 
+function ShareButton({ pollId }: { pollId: number }) {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timeout);
+  }, [copied]);
+
+  async function handleShare() {
+    try {
+      await navigator.clipboard.writeText(
+        `${config.publicBaseUrl ?? "https://polls.marvelcord.com"}/poll/${pollId}/`
+      );
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <Tooltip content={copied ? "Copied!" : "Copy poll link"}>
+      <IconButton
+        variant="ghost"
+        color="gray"
+        size="2"
+        aria-label="Copy poll link"
+        onClick={handleShare}
+      >
+        {copied ? <Check size={18} /> : <Share2 size={18} />}
+      </IconButton>
+    </Tooltip>
+  );
+}
+
 export function PollCardHeader({
   poll,
   tag,
@@ -1031,39 +1070,42 @@ export function PollCardHeader({
         />
 
         {poll.published && (
-          <HeaderText
-            icon={<ExternalLink />}
-            href={pollLink}
-            rel="noopener noreferrer"
-          >
-            {isMobile ? undefined : poll.thread_question ? (
-              poll.thread_question !== "def" ? (
-                <HoverCard.Root>
-                  <HoverCard.Trigger>
-                    <Text>Discuss in Discord</Text>
-                  </HoverCard.Trigger>
-                  <HoverCard.Content side="bottom" align="end">
-                    <Link
-                      href={pollLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      color="gray"
-                      underline="none"
-                    >
-                      <Flex gap="2" align="center">
-                        <Text size="2">{poll.thread_question}</Text>
-                        <MessagesSquare size="1.5rem" />
-                      </Flex>
-                    </Link>
-                  </HoverCard.Content>
-                </HoverCard.Root>
+          <Flex gap="2" align="center">
+            <HeaderText
+              icon={<ExternalLink />}
+              href={pollLink}
+              rel="noopener noreferrer"
+            >
+              {isMobile ? undefined : poll.thread_question ? (
+                poll.thread_question !== "def" ? (
+                  <HoverCard.Root>
+                    <HoverCard.Trigger>
+                      <Text>Discuss in Discord</Text>
+                    </HoverCard.Trigger>
+                    <HoverCard.Content side="bottom" align="end">
+                      <Link
+                        href={pollLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        color="gray"
+                        underline="none"
+                      >
+                        <Flex gap="2" align="center">
+                          <Text size="2">{poll.thread_question}</Text>
+                          <MessagesSquare size="1.5rem" />
+                        </Flex>
+                      </Link>
+                    </HoverCard.Content>
+                  </HoverCard.Root>
+                ) : (
+                  "Discuss in Discord"
+                )
               ) : (
-                "Discuss in Discord"
-              )
-            ) : (
-              "Open in Discord"
-            )}
-          </HeaderText>
+                "Open in Discord"
+              )}
+            </HeaderText>
+            <ShareButton pollId={poll.id} />
+          </Flex>
         )}
       </ScrollFlex>
     </Header>
@@ -1099,15 +1141,20 @@ export function PollCardHeaderSkeleton() {
             <Skeleton>Loading...</Skeleton>
           </HeaderText>
         </Flex>
-        <HeaderText
-          icon={
-            <Skeleton>
-              <ExternalLink />
-            </Skeleton>
-          }
-        >
-          {isMobile ? undefined : <Skeleton>Discuss in Discord</Skeleton>}
-        </HeaderText>
+        <Flex gap="2" align="center">
+          <HeaderText
+            icon={
+              <Skeleton>
+                <ExternalLink />
+              </Skeleton>
+            }
+          >
+            {isMobile ? undefined : <Skeleton>Discuss in Discord</Skeleton>}
+          </HeaderText>
+          <Skeleton>
+            <Share2 size={18} />
+          </Skeleton>
+        </Flex>
       </ScrollFlex>
     </Header>
   );
