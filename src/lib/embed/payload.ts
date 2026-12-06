@@ -12,7 +12,7 @@ export interface EmbedButton {
 
 export interface PayloadOg {
   title: string;
-  description: string;
+  description?: string;
   imageUrl: string;
   imageWidth?: number;
   imageHeight?: number;

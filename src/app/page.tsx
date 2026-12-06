@@ -1,44 +1,42 @@
-"use client";
+import type { Metadata } from "next";
+import { buildEmbedHref } from "@/lib/embed/href";
+import { parseEmbedParams, toUrlSearchParams } from "@/lib/embed/params";
+import { resolveEmbedMetadata, SITE_BASE } from "@/lib/embed/data";
+import PollsApp from "./polls-app";
 
-import { PollCardSkeleton } from "@/components/polls/main/poll";
-import { PollsLoadingSkeleton, PollsMain } from "@/components/polls";
-import { PollDataProvider } from "@/contexts/PollDataProvider";
-import { EditProvider } from "@/contexts/EditContext";
-import { PollRefetchProvider } from "@/contexts/PollRefetchContext";
-import { useAuthContext } from "@/contexts/AuthProvider";
-import { Suspense, useMemo, useState } from "react";
-import type { Poll } from "@/types/jocasta";
-
-export default function PollsHome() {
-  const skeletons = useMemo(
-    () =>
-      Array.from({ length: 10 }, (_, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: Skeletons
-        <PollCardSkeleton key={index} />
-      )),
-    []
-  );
-
-  return (
-    <Suspense fallback={<PollsLoadingSkeleton skeletons={skeletons} />}>
-      <PollDataProvider>
-        <PollRefetchProvider>
-          <PollsContent skeletons={skeletons} />
-        </PollRefetchProvider>
-      </PollDataProvider>
-    </Suspense>
-  );
+interface PageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-function PollsContent({ skeletons }: { skeletons?: React.ReactNode[] }) {
-  const { user } = useAuthContext();
-  const canEdit = user?.isManager ?? false;
+export async function generateMetadata({
+  searchParams,
+}: PageProps): Promise<Metadata> {
+  const target = parseEmbedParams(toUrlSearchParams(await searchParams));
+  const data = await resolveEmbedMetadata(target);
+  const og = data.og;
+  return {
+    title: og.title,
+    ...(og.description !== undefined
+      ? { description: og.description }
+      : {}),
+    openGraph: {
+      type: "website",
+      title: og.title,
+      ...(og.description !== undefined
+        ? { description: og.description }
+        : {}),
+      siteName: "Marvel Discord",
+      images: [{ url: og.imageUrl }],
+    },
+  };
+}
 
-  const [polls, setPolls] = useState<Poll[]>([]);
-
+export default async function Page({ searchParams }: PageProps) {
+  const target = parseEmbedParams(toUrlSearchParams(await searchParams));
   return (
-    <EditProvider polls={polls} canEdit={canEdit}>
-      <PollsMain skeletons={skeletons} polls={polls} setPolls={setPolls} />
-    </EditProvider>
+    <>
+      <link rel="discord:component-embed" href={buildEmbedHref(SITE_BASE, target)} />
+      <PollsApp />
+    </>
   );
 }

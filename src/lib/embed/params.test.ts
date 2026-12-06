@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { parseEmbedParams } from "@/lib/embed/params";
+import {
+  parseEmbedParams,
+  toUrlSearchParams,
+} from "@/lib/embed/params";
 
 function params(query: string): URLSearchParams {
   return new URLSearchParams(query);
@@ -147,5 +150,68 @@ describe("parseEmbedParams", () => {
 
   it("falls through an empty search to home", () => {
     expect(parseEmbedParams(params("search="))).toEqual({ kind: "home" });
+  });
+
+  it("parses the bare poll link param", () => {
+    expect(parseEmbedParams(params("poll=31372"))).toEqual({
+      kind: "poll",
+      pollId: 31372,
+    });
+  });
+
+  it("trims whitespace around the poll param", () => {
+    expect(parseEmbedParams(params("poll=%2031372%20"))).toEqual({
+      kind: "poll",
+      pollId: 31372,
+    });
+  });
+
+  it("prefers the poll param over the id-search form", () => {
+    expect(
+      parseEmbedParams(params("poll=5&type=id&search=31372&tag=227"))
+    ).toEqual({ kind: "poll", pollId: 5 });
+  });
+
+  it("ignores a non-numeric poll param", () => {
+    expect(parseEmbedParams(params("poll=abc&search=spider"))).toEqual({
+      kind: "search",
+      search: "spider",
+      order: "newest",
+    });
+    expect(parseEmbedParams(params("poll=3.5"))).toEqual({ kind: "home" });
+  });
+});
+
+describe("toUrlSearchParams", () => {
+  it("maps plain string values", () => {
+    const searchParams = toUrlSearchParams({
+      search: "spider",
+      order: "oldest",
+    });
+    expect(searchParams.get("search")).toBe("spider");
+    expect(searchParams.get("order")).toBe("oldest");
+  });
+
+  it("skips undefined values", () => {
+    const searchParams = toUrlSearchParams({ search: undefined });
+    expect(searchParams.get("search")).toBeNull();
+  });
+
+  it("appends every entry of array values like repeated keys", () => {
+    const searchParams = toUrlSearchParams({ search: ["first", "second"] });
+    expect(searchParams.getAll("search")).toEqual(["first", "second"]);
+    expect(searchParams.get("search")).toBe("first");
+  });
+
+  it("feeds parseEmbedParams from a Next searchParams record", () => {
+    expect(
+      parseEmbedParams(
+        toUrlSearchParams({ type: "id", search: "id: 31372" })
+      )
+    ).toEqual({ kind: "poll", pollId: 31372 });
+    expect(
+      parseEmbedParams(toUrlSearchParams({ search: "spider", tag: "227" }))
+    ).toEqual({ kind: "search", search: "spider", tag: 227, order: "newest" });
+    expect(parseEmbedParams(toUrlSearchParams({}))).toEqual({ kind: "home" });
   });
 });

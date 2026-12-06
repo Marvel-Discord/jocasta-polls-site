@@ -33,7 +33,27 @@ function parseTag(value: string | null): number | undefined {
   return Number.isFinite(parsed) && parsed !== 0 ? parsed : undefined;
 }
 
+export function toUrlSearchParams(
+  record: Record<string, string | string[] | undefined>
+): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(record)) {
+    if (value === undefined) continue;
+    if (Array.isArray(value)) {
+      for (const entry of value) searchParams.append(key, entry);
+    } else {
+      searchParams.append(key, value);
+    }
+  }
+  return searchParams;
+}
+
 export function parseEmbedParams(searchParams: URLSearchParams): EmbedTarget {
+  const pollParam = searchParams.get("poll");
+  if (pollParam !== null && /^\d+$/.test(pollParam.trim())) {
+    return { kind: "poll", pollId: Number(pollParam.trim()) };
+  }
+
   const order = parseOrder(searchParams.get("order"));
   const tag = parseTag(searchParams.get("tag"));
   const rawSearch = searchParams.get("search") ?? "";
