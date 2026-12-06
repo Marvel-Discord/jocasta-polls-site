@@ -1,8 +1,10 @@
 import { ChangeEvent } from "react";
-import { Dialog } from "@radix-ui/themes";
+import { Dialog, Text } from "@radix-ui/themes";
 import { ChannelSelect } from "./channelSelect";
 import { RoleSelect } from "./roleSelect";
 import { EndMessageSelect } from "./endMessageSelect";
+import { useTagContext } from "@/contexts/TagContext";
+import type { Tag } from "@/types/jocasta";
 import {
   useTagForm,
   type TagFormData,
@@ -26,6 +28,7 @@ interface TagDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onTagCreated: (tag: TagFormData) => void;
+  onTagUpdated?: (tag: Tag) => void;
   editingTag?: TagFormData | null;
 }
 
@@ -33,8 +36,11 @@ export function TagDialog({
   open,
   onOpenChange,
   onTagCreated,
+  onTagUpdated,
   editingTag = null,
 }: TagDialogProps) {
+  const { updateExistingTag } = useTagContext();
+
   const {
     // Form state
     tagName,
@@ -55,18 +61,31 @@ export function TagDialog({
     setEndMessageSelfAssign,
     persistent,
     setPersistent,
+    endMessageReplace,
+    setEndMessageReplace,
 
     // Computed values
     isEditing,
+    isExistingTag,
     canSubmit,
     existingChannels,
     existingRoles,
     existingEndMessages,
 
+    // Form status
+    submitError,
+    isSubmitting,
+
     // Actions
     handleSubmit,
     handleCancel,
-  } = useTagForm({ editingTag, onTagCreated, onOpenChange });
+  } = useTagForm({
+    editingTag,
+    onTagCreated,
+    onTagUpdated,
+    onUpdateExistingTag: updateExistingTag,
+    onOpenChange,
+  });
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
@@ -106,7 +125,7 @@ export function TagDialog({
                 value={discordChannel}
                 onValueChange={setDiscordChannel}
                 placeholder="Select a channel for this tag..."
-                disabled={isEditing}
+                disabled={isEditing && !isExistingTag}
                 existingChannelUsage={existingChannels}
               />
             </FieldWrapper>
@@ -117,7 +136,11 @@ export function TagDialog({
 
             <FieldWrapper
               label="Starting Number"
-              helperText="Starting value for poll numbering. Empty to leave unnumbered."
+              helperText={
+                isExistingTag
+                  ? "Read-only: the server owns the poll counter."
+                  : "Starting value for poll numbering. Empty to leave unnumbered."
+              }
             >
               <StyledTextField
                 type="number"
@@ -128,6 +151,7 @@ export function TagDialog({
                   )
                 }
                 placeholder="Starting value for poll numbering"
+                disabled={isExistingTag}
               />
             </FieldWrapper>
 
@@ -165,9 +189,11 @@ export function TagDialog({
                 endMessageRoleIds={endMessageRoleIds}
                 endMessagePing={endMessagePing}
                 endMessageSelfAssign={endMessageSelfAssign}
+                endMessageReplace={endMessageReplace}
                 persistent={persistent}
                 onEndMessagePingChange={setEndMessagePing}
                 onEndMessageSelfAssignChange={setEndMessageSelfAssign}
+                onEndMessageReplaceChange={setEndMessageReplace}
                 onPersistentChange={setPersistent}
               />
             </FieldWrapper>
@@ -177,8 +203,13 @@ export function TagDialog({
             isEditing={isEditing}
             onCancel={handleCancel}
             onSubmit={handleSubmit}
-            canSubmit={canSubmit}
+            canSubmit={canSubmit && !isSubmitting}
           />
+          {submitError && (
+            <Text size="1" color="red">
+              {submitError}
+            </Text>
+          )}
         </FormContainer>
       </StyledDialogContent>
     </Dialog.Root>
