@@ -1,6 +1,7 @@
 import { Button, Card, Flex, Text } from "@radix-ui/themes";
 import { PencilIcon, Tag, TriangleAlert, Edit } from "lucide-react";
 import { TagDialog } from "../forms/tagDialog";
+import { TagManagerCard } from "./tagManagerCard";
 import { useEditContext } from "@/contexts/EditContext";
 import { useIsMobile } from "@/utils/isMobile";
 import { useState } from "react";
@@ -169,6 +170,7 @@ export default function EditButton({
           </Flex>
         </CardStyle>
       )}
+      <TagManagerCard />
       {validationErrors.size > 0 && (
         <CardStyle>
           <Flex direction="column" gap="1">
