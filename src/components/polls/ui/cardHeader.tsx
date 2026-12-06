@@ -55,6 +55,7 @@ import {
 } from "react";
 import styled from "styled-components";
 import { TitleText } from "@/components/titleText";
+import { pollAppUrl } from "@/lib/embed/payload";
 import { useIsMobile } from "@/utils/isMobile";
 import { useTagContext } from "@/contexts/TagContext";
 import DatePickerComponent from "../forms/datePicker";
@@ -911,7 +912,10 @@ function ShareButton({ pollId }: { pollId: number }) {
   async function handleShare() {
     try {
       await navigator.clipboard.writeText(
-        `${config.publicBaseUrl ?? "https://polls.marvelcord.com"}/poll/${pollId}/`
+        pollAppUrl(
+          config.publicBaseUrl ?? "https://polls.marvelcord.com",
+          pollId
+        )
       );
       setCopied(true);
     } catch {

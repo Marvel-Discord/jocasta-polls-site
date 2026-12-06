@@ -18,7 +18,7 @@ const POLL_DATA: PayloadData = {
   buttons: [
     {
       label: "View in browser",
-      url: "https://polls.marvelcord.com/poll/31372/",
+      url: "https://polls.marvelcord.com/?type=id&search=31372",
       emoji: { name: "🔗" },
     },
     {
@@ -70,7 +70,7 @@ describe("buildButtons", () => {
     ).toStrictEqual([
       {
         label: "View in browser",
-        url: `${BASE}/poll/31372/`,
+        url: `${BASE}/?type=id&search=31372`,
         emoji: { name: "🔗" },
       },
       { label: "Discuss in Discord", url: messageUrl },
@@ -81,7 +81,7 @@ describe("buildButtons", () => {
     expect(buildButtons(BASE, { kind: "poll", pollId: 31372 })).toStrictEqual([
       {
         label: "View in browser",
-        url: `${BASE}/poll/31372/`,
+        url: `${BASE}/?type=id&search=31372`,
         emoji: { name: "🔗" },
       },
     ]);
@@ -150,7 +150,7 @@ describe("buildButtons", () => {
       buildButtons(BASE, { kind: "home", latestPollId: 31372 })
     ).toStrictEqual([
       { label: "Open polls", url: `${BASE}/` },
-      { label: "View latest poll", url: `${BASE}/poll/31372/` },
+      { label: "View latest poll", url: `${BASE}/?type=id&search=31372` },
     ]);
   });
 
@@ -164,6 +164,18 @@ describe("buildButtons", () => {
     expect(
       buildButtons(`${BASE}/`, { kind: "home", latestPollId: null })
     ).toStrictEqual([{ label: "Open polls", url: `${BASE}/` }]);
+  });
+
+  it("normalizes trailing slashes on poll urls", () => {
+    expect(
+      buildButtons(`${BASE}/`, { kind: "poll", pollId: 31372 })
+    ).toStrictEqual([
+      {
+        label: "View in browser",
+        url: `${BASE}/?type=id&search=31372`,
+        emoji: { name: "🔗" },
+      },
+    ]);
   });
 });
 
@@ -214,7 +226,7 @@ describe("buildComponentEmbed", () => {
               {
                 type: 2,
                 style: 5,
-                url: "https://polls.marvelcord.com/poll/31372/",
+      url: "https://polls.marvelcord.com/?type=id&search=31372",
                 label: "View in browser",
                 emoji: { name: "🔗" },
               },
@@ -294,7 +306,7 @@ function oversizedData(altLen: number): PayloadData {
     buttons: [
       {
         label: "View in browser",
-        url: "https://polls.marvelcord.com/poll/31372/",
+        url: "https://polls.marvelcord.com/?type=id&search=31372",
         emoji: { name: "🔗" },
       },
       {

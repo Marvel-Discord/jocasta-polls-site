@@ -85,6 +85,10 @@ export function byteGuard(payload: unknown): { ok: boolean; bytes: number } {
   return { ok: bytes <= BYTE_BUDGET, bytes };
 }
 
+export function pollAppUrl(baseUrl: string, pollId: number): string {
+  return `${baseUrl.replace(/\/+$/, "")}/?type=id&search=${pollId}`;
+}
+
 export function buildButtons(
   baseUrl: string,
   target: ButtonTarget
@@ -95,7 +99,7 @@ export function buildButtons(
       const buttons: EmbedButton[] = [
         {
           label: "View in browser",
-          url: `${base}/poll/${target.pollId}/`,
+          url: pollAppUrl(base, target.pollId),
           emoji: { name: "🔗" },
         },
       ];
@@ -135,7 +139,7 @@ export function buildButtons(
       if (target.latestPollId !== null) {
         buttons.push({
           label: "View latest poll",
-          url: `${base}/poll/${target.latestPollId}/`,
+          url: pollAppUrl(base, target.latestPollId),
         });
       }
       return buttons;

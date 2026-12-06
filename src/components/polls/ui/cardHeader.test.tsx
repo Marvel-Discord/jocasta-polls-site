@@ -64,7 +64,7 @@ describe("PollCardHeader share button", () => {
     restoreClipboard();
   });
 
-  it("copies the poll page URL to the clipboard and shows the copied state", async () => {
+  it("copies the poll app URL to the clipboard and shows the copied state", async () => {
     render(
       <Theme>
         <PollCardHeader poll={basePoll()} guild={guild} />
@@ -82,7 +82,7 @@ describe("PollCardHeader share button", () => {
 
     await waitFor(() =>
       expect(writeTextMock).toHaveBeenCalledWith(
-        "https://polls.marvelcord.com/poll/31372/"
+        "https://polls.marvelcord.com/?type=id&search=31372"
       )
     );
     await waitFor(() =>

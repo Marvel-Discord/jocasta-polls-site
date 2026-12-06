@@ -131,7 +131,7 @@ describe("resolvePollEmbed", () => {
     expect(resolved.data.buttons).toStrictEqual([
       {
         label: "View in browser",
-        url: `${SITE_BASE}/poll/31372/`,
+        url: `${SITE_BASE}/?type=id&search=31372`,
         emoji: { name: "🔗" },
       },
       {
@@ -238,7 +238,7 @@ describe("resolvePollEmbed", () => {
     expect(resolved.data.buttons).toStrictEqual([
       {
         label: "View in browser",
-        url: `${SITE_BASE}/poll/31372/`,
+        url: `${SITE_BASE}/?type=id&search=31372`,
         emoji: { name: "🔗" },
       },
     ]);
@@ -262,7 +262,7 @@ describe("resolvePollEmbed", () => {
     expect(resolved.data.buttons).toStrictEqual([
       {
         label: "View in browser",
-        url: `${SITE_BASE}/poll/31372/`,
+        url: `${SITE_BASE}/?type=id&search=31372`,
         emoji: { name: "🔗" },
       },
     ]);
@@ -298,7 +298,7 @@ describe("resolveEmbedData poll fallbacks (embed.json route semantics)", () => {
     expect(payload.kind).toBe("home");
     expect(payload.buttons).toStrictEqual([
       { label: "Open polls", url: `${SITE_BASE}/` },
-      { label: "View latest poll", url: `${SITE_BASE}/poll/31000/` },
+      { label: "View latest poll", url: `${SITE_BASE}/?type=id&search=31000` },
     ]);
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
@@ -319,7 +319,7 @@ describe("resolveEmbedData poll fallbacks (embed.json route semantics)", () => {
     expect(payload.kind).toBe("home");
     expect(payload.buttons).toStrictEqual([
       { label: "Open polls", url: `${SITE_BASE}/` },
-      { label: "View latest poll", url: `${SITE_BASE}/poll/31000/` },
+      { label: "View latest poll", url: `${SITE_BASE}/?type=id&search=31000` },
     ]);
   });
 
@@ -547,7 +547,7 @@ describe("search and tag resolution", () => {
     expect(payload.kind).toBe("home");
     expect(payload.buttons).toStrictEqual([
       { label: "Open polls", url: `${SITE_BASE}/` },
-      { label: "View latest poll", url: `${SITE_BASE}/poll/31000/` },
+      { label: "View latest poll", url: `${SITE_BASE}/?type=id&search=31000` },
     ]);
   });
 
