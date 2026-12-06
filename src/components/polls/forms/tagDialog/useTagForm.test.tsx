@@ -1,0 +1,120 @@
+import { describe, expect, it, vi } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+
+vi.mock("@/api/polls/tags", () => ({
+  getTags: vi.fn().mockResolvedValue([]),
+  createTag: vi.fn(),
+  updateTag: vi.fn(),
+}));
+
+import { TagProvider } from "@/contexts/TagContext";
+import { useTagForm } from "./useTagForm";
+import type { Tag } from "@/types/jocasta";
+
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+  <TagProvider>{children}</TagProvider>
+);
+
+function makeExistingTag(): Tag {
+  return {
+    tag: 57722,
+    name: "Best of 2026",
+    guild_id: 281648235557421056n,
+    channel_id: 1109032560471842826n,
+    crosspost_channels: [],
+    crosspost_servers: [],
+    current_num: 12,
+    colour: 15344425,
+    end_message: "Click below!",
+    end_message_latest_ids: [],
+    end_message_replace: false,
+    end_message_role_ids: [1001366301954015282n],
+    end_message_ping: true,
+    end_message_self_assign: true,
+    persistent: true,
+  };
+}
+
+function setup(overrides: Record<string, unknown> = {}) {
+  const props = {
+    editingTag: makeExistingTag(),
+    onTagCreated: vi.fn(),
+    onTagUpdated: vi.fn(),
+    onOpenChange: vi.fn(),
+    onUpdateExistingTag: vi.fn(),
+    ...overrides,
+  };
+  const hook = renderHook((p) => useTagForm(p), {
+    initialProps: props,
+    wrapper,
+  });
+  return { hook, props };
+}
+
+describe("useTagForm existing-tag update", () => {
+  it("submits changed fields to onUpdateExistingTag without current_num/guild_id", async () => {
+    const { hook, props } = setup();
+    const { setEndMessageReplace, setPersistent } = hook.result.current;
+
+    await act(async () => setEndMessageReplace(true));
+    await act(async () => setPersistent(false));
+    await act(async () => hook.result.current.handleSubmit());
+
+    expect(props.onUpdateExistingTag).toHaveBeenCalledTimes(1);
+    const [tagId, changes] = props.onUpdateExistingTag.mock.calls[0];
+    expect(tagId).toBe(57722);
+    expect(changes).toEqual({
+      name: "Best of 2026",
+      channel_id: 1109032560471842826n,
+      colour: 15344425,
+      end_message: "Click below!",
+      end_message_role_ids: [1001366301954015282n],
+      end_message_ping: true,
+      end_message_self_assign: true,
+      end_message_replace: true,
+      persistent: false,
+    });
+    expect(props.onTagCreated).not.toHaveBeenCalled();
+  });
+
+  it("calls onTagUpdated with the server tag and closes on success", async () => {
+    const { hook, props } = setup();
+    const serverTag = { ...makeExistingTag(), name: "Best of 2026 (edited)" };
+    props.onUpdateExistingTag!.mockResolvedValue({
+      success: true,
+      tag: serverTag,
+    });
+    await act(async () => hook.result.current.handleSubmit());
+    expect(props.onTagUpdated).toHaveBeenCalledWith(serverTag);
+    expect(props.onOpenChange).toHaveBeenCalledWith(false);
+    expect(hook.result.current.submitError).toBeNull();
+  });
+
+  it("keeps the dialog open and surfaces the message on failure", async () => {
+    const { hook, props } = setup();
+    props.onUpdateExistingTag!.mockResolvedValue({
+      success: false,
+      message: "name already in use",
+    });
+    await act(async () => hook.result.current.handleSubmit());
+    expect(props.onOpenChange).not.toHaveBeenCalled();
+    expect(hook.result.current.submitError).toBe("name already in use");
+  });
+
+  it("create-mode payload carries end_message_replace from form state", async () => {
+    const { hook, props } = setup({
+      editingTag: null,
+    });
+    const r = hook.result.current;
+    await act(async () => {
+      r.setTagName("comics");
+      r.setDiscordChannel("1109032560471842826");
+      r.setEndMessageReplace(true);
+    });
+    await act(async () => hook.result.current.handleSubmit());
+    const created = props.onTagCreated.mock.calls[0][0];
+    expect(created.end_message_replace).toBe(true);
+    expect(created.persistent).toBe(true);
+    expect(props.onUpdateExistingTag).not.toHaveBeenCalled();
+  });
+});
