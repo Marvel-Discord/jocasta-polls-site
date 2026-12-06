@@ -1,4 +1,5 @@
-import { getTags, createTag } from "@/api/polls/tags";
+import { getTags, createTag, updateTag } from "@/api/polls/tags";
+import { apiErrorMessage } from "@/api/errors";
 import type { Tag } from "@/types/jocasta";
 import { createContext, useContext, useEffect, useState } from "react";
 import { createLogger } from "@/utils/logger";
@@ -15,6 +16,10 @@ interface TagContextType {
   createNewTag: (
     tagData: Omit<Tag, "tag">
   ) => Promise<{ success: boolean; tag?: Tag; message?: string }>;
+  updateExistingTag: (
+    tagId: number,
+    changes: Partial<Omit<Tag, "tag">>
+  ) => Promise<{ success: boolean; tag?: Tag; message?: string }>;
   isSaving: boolean;
 }
 
@@ -26,6 +31,7 @@ export const TagContext = createContext<TagContextType>({
   updatePendingTag: () => {},
   clearPendingTags: () => {},
   createNewTag: async () => ({ success: false }),
+  updateExistingTag: async () => ({ success: false }),
   isSaving: false,
 });
 
@@ -85,6 +91,40 @@ export const TagProvider = ({ children }: TagProviderProps) => {
     }
   };
 
+  const updateExistingTag = async (
+    tagId: number,
+    changes: Partial<Omit<Tag, "tag">>
+  ): Promise<{ success: boolean; tag?: Tag; message?: string }> => {
+    setIsSaving(true);
+
+    try {
+      const updated = await updateTag(tagId, changes);
+
+      // Merge the server's view into local state
+      setTags((prev) => ({
+        ...prev,
+        [updated.tag]: updated,
+      }));
+      setTagsOrder((prev) =>
+        prev.includes(updated.tag) ? prev : [...prev, updated.tag]
+      );
+
+      return {
+        success: true,
+        tag: updated,
+        message: "Tag updated successfully!",
+      };
+    } catch (error) {
+      logger.error("Failed to update tag:", error);
+      return {
+        success: false,
+        message: apiErrorMessage(error, "Failed to update tag"),
+      };
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const fetchTags = async () => {
     try {
       const response = await getTags();
@@ -115,6 +155,7 @@ export const TagProvider = ({ children }: TagProviderProps) => {
         updatePendingTag,
         clearPendingTags,
         createNewTag,
+        updateExistingTag,
         isSaving,
       }}
     >
