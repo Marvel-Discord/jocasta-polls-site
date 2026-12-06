@@ -279,6 +279,22 @@ describe("buildComponentEmbed", () => {
     });
   });
 
+  it("carries the versioned image url into the media gallery", () => {
+    const versioned = `${POLL_DATA.pngUrl}?v=0123456789abcdef`;
+    const payload = buildComponentEmbed({
+      ...POLL_DATA,
+      pngUrl: versioned,
+      og: { ...POLL_DATA.og, imageUrl: versioned },
+    });
+    const gallery = payload.component.components.find(
+      (child) => child.type === 12
+    );
+    expect(gallery).toMatchObject({
+      type: 12,
+      items: [{ media: { url: versioned } }],
+    });
+  });
+
   it("keeps the brand payload within the byte budget", () => {
     const brand: PayloadData = {
       kind: "home",

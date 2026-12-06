@@ -5,6 +5,13 @@ import type { SortOrder } from "@/types/states";
 import type { EmbedTarget, Order } from "@/lib/embed/params";
 import { buildButtons, type PayloadData } from "@/lib/embed/payload";
 import {
+  homeContentKey,
+  pollContentKey,
+  searchContentKey,
+  tagContentKey,
+  versionedUrl,
+} from "@/lib/embed/version";
+import {
   normWs,
   ogDescriptionFromPoll,
   ogTitleFromQuestion,
@@ -145,7 +152,10 @@ function discordMessageUrl(poll: ApiPoll): string | undefined {
 
 export function pollEmbedData(poll: ApiPoll): PayloadData {
   const accentColor = poll.tag_data?.colour ?? RED_ACCENT;
-  const pngUrl = `${PUBLIC_API_BASE}/og/poll/${poll.id}.png`;
+  const pngUrl = versionedUrl(
+    `${PUBLIC_API_BASE}/og/poll/${poll.id}.png`,
+    pollContentKey(poll)
+  );
   const messageUrl = discordMessageUrl(poll);
   const title = normWs(poll.question);
   return {
@@ -203,8 +213,15 @@ async function homeEmbedData(): Promise<PayloadData> {
   if (list === null) return brandEmbedData();
   const latestPollId = list.data.find((poll) => poll.id != null)?.id ?? null;
   if (latestPollId === null) return brandEmbedData();
+  const brand = brandEmbedData();
+  const pngUrl = versionedUrl(
+    `${PUBLIC_API_BASE}/og/home.png`,
+    homeContentKey(list.data)
+  );
   return {
-    ...brandEmbedData(),
+    ...brand,
+    pngUrl,
+    og: { ...brand.og, imageUrl: pngUrl },
     buttons: buildButtons(SITE_BASE, { kind: "home", latestPollId }),
   };
 }
@@ -243,7 +260,10 @@ async function searchEmbedData(target: {
   const params = new URLSearchParams({ search: target.search });
   if (target.tag !== undefined) params.set("tag", String(target.tag));
   params.set("order", target.order);
-  const pngUrl = `${PUBLIC_API_BASE}/og/search.png?${params.toString()}`;
+  const pngUrl = versionedUrl(
+    `${PUBLIC_API_BASE}/og/search.png?${params.toString()}`,
+    searchContentKey(target, list.data)
+  );
   const quoted = `“${target.search}”`;
   const title = `Polls matching ${quoted}`;
   return {
@@ -281,7 +301,10 @@ async function tagEmbedData(target: {
   const tagInfo = await resolveTagInfo(list.data, target.tag);
   const accentColor = tagInfo.colour ?? RED_ACCENT;
   const params = new URLSearchParams({ order: target.order });
-  const pngUrl = `${PUBLIC_API_BASE}/og/tag/${target.tag}.png?${params.toString()}`;
+  const pngUrl = versionedUrl(
+    `${PUBLIC_API_BASE}/og/tag/${target.tag}.png?${params.toString()}`,
+    tagContentKey(target, list.data)
+  );
   const title = `${tagInfo.name} polls`;
   return {
     kind: "tag",
@@ -326,7 +349,7 @@ export async function resolveEmbedData(
 export async function resolveEmbedMetadata(
   target: EmbedTarget
 ): Promise<PayloadData> {
-  if (target.kind === "home") return brandEmbedData();
+  if (target.kind === "home") return homeEmbedData();
   return resolveEmbedData(target);
 }
 

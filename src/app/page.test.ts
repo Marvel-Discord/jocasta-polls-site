@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { homeContentKey, pollContentKey } from "@/lib/embed/version";
 
 vi.mock("@/app/polls-app", () => ({ default: () => null }));
 
@@ -128,7 +129,7 @@ describe("root page generateMetadata poll target", () => {
       siteName: "Marvel Discord",
       images: [
         {
-          url: `${PUBLIC_API_BASE}/og/poll/31372.png`,
+          url: `${PUBLIC_API_BASE}/og/poll/31372.png?v=${pollContentKey(apiPoll())}`,
           width: 1200,
           height: 630,
         },
@@ -137,7 +138,7 @@ describe("root page generateMetadata poll target", () => {
     expect(metadata.twitter).toStrictEqual({ card: "summary_large_image" });
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      `${PUBLIC_API_BASE}/og/poll/31372.png`,
+      `${PUBLIC_API_BASE}/og/poll/31372.png?v=${pollContentKey(apiPoll())}`,
       expect.objectContaining({ method: "HEAD" })
     );
   });
@@ -152,7 +153,7 @@ describe("root page generateMetadata poll target", () => {
     });
 
     expect(metadata.openGraph?.images).toStrictEqual([
-      { url: `${PUBLIC_API_BASE}/og/poll/31372.png` },
+      { url: `${PUBLIC_API_BASE}/og/poll/31372.png?v=${pollContentKey(apiPoll())}` },
     ]);
     expect(metadata.twitter).toStrictEqual({ card: "summary_large_image" });
   });
@@ -175,13 +176,18 @@ describe("root page generateMetadata poll target", () => {
       "Vote on Marvel polls – created by the Marvel Discord"
     );
     expect(metadata.openGraph?.images).toStrictEqual([
-      { url: `${PUBLIC_API_BASE}/og/home.png` },
+      {
+        url: `${PUBLIC_API_BASE}/og/home.png?v=${homeContentKey([apiPoll({ id: 31000 })])}`,
+      },
     ]);
     expect(metadata.twitter).toBeUndefined();
   });
 
-  it("emits brand metadata for the home target without fetches", async () => {
+  it("emits versioned home metadata for the home target after one list call", async () => {
     const page = await loadPageModule();
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(200, apiList([apiPoll({ id: 31000 })]))
+    );
 
     const metadata = await page.generateMetadata({
       searchParams: Promise.resolve({}),
@@ -193,10 +199,27 @@ describe("root page generateMetadata poll target", () => {
       title: "Marvel Discord Polls",
       description: "Vote on Marvel polls – created by the Marvel Discord",
       siteName: "Marvel Discord",
-      images: [{ url: `${PUBLIC_API_BASE}/og/home.png` }],
+      images: [
+        { url: `${PUBLIC_API_BASE}/og/home.png?v=${homeContentKey([apiPoll({ id: 31000 })])}` },
+      ],
     });
     expect(metadata.twitter).toBeUndefined();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to the unversioned brand url for the home target when the list fails", async () => {
+    const page = await loadPageModule();
+    fetchMock.mockResolvedValueOnce(jsonResponse(503, {}));
+
+    const metadata = await page.generateMetadata({
+      searchParams: Promise.resolve({}),
+    });
+
+    expect(metadata.title).toBe("Marvel Discord Polls");
+    expect(metadata.openGraph?.images).toStrictEqual([
+      { url: `${PUBLIC_API_BASE}/og/home.png` },
+    ]);
+    expect(metadata.twitter).toBeUndefined();
   });
 });
 

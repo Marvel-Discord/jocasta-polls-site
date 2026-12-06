@@ -15,8 +15,13 @@ const loadPollData = cache(async (pollId: number): Promise<PayloadData> =>
   resolveEmbedMetadata({ kind: "poll", pollId })
 );
 
+const loadHomeData = cache(async (): Promise<PayloadData> =>
+  resolveEmbedMetadata({ kind: "home" })
+);
+
 function loadEmbedData(target: EmbedTarget): Promise<PayloadData> {
   if (target.kind === "poll") return loadPollData(target.pollId);
+  if (target.kind === "home") return loadHomeData();
   return resolveEmbedMetadata(target);
 }
 
