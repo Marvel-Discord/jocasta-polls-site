@@ -55,27 +55,11 @@ import { useIsMobile } from "@/utils/isMobile";
 import { useTagContext } from "@/contexts/TagContext";
 import DatePickerComponent from "../forms/datePicker";
 import { TagDialog } from "../forms/tagDialog";
+import { TagPill } from "./tagPill";
 
 const Header = styled(Flex)`
   flex-wrap: wrap;
   width: 100%;
-`;
-
-const Pill = styled(Text).attrs({ size: "1", trim: "both" })`
-  border-radius: 100rem;
-  font-weight: 500;
-  padding-block: 0.3rem;
-  padding-inline: 0.5rem;
-`;
-
-const TagPill = styled(Pill)<{ $tag?: Tag }>`
-  ${({ $tag }) => {
-    const { backgroundColor, textColor } = getTagColors($tag);
-    return `
-      background-color: ${backgroundColor ?? "var(--red-9)"};
-      color: ${textColor ?? "#fff"};
-    `;
-  }}
 `;
 
 const SelectTriggerPill = styled(Select.Trigger).attrs({
@@ -95,7 +79,11 @@ const SelectTriggerPill = styled(Select.Trigger).attrs({
   }}
 `;
 
-const NewPill = styled(Pill)`
+const NewPill = styled(Text).attrs({ size: "1", trim: "both" })`
+  border-radius: 100rem;
+  font-weight: 500;
+  padding-block: 0.3rem;
+  padding-inline: 0.5rem;
   background-color: var(--red-9);
   color: #fff;
   box-shadow: 0 0 0.5rem var(--red-9);

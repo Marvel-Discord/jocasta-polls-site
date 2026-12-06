@@ -1,8 +1,22 @@
 import { Dialog } from "@radix-ui/themes";
-import { StyledDialogContent } from "./tagDialog/styles";
+import {
+  StyledDialogContent,
+  StyledDialogDescription,
+  StyledDialogTitle,
+} from "./tagDialog/styles";
 import { TagForm } from "./tagDialog/TagForm";
 import type { TagFormData } from "./tagDialog/useTagForm";
 import type { Tag } from "@/types/jocasta";
+
+// Re-export the shared form pieces so consumers importing "../forms/tagDialog"
+// (which resolves to this file, not the tagDialog/ barrel) get one facade.
+export { TagForm };
+export type { TagFormData };
+export {
+  StyledDialogContent,
+  StyledDialogTitle,
+  StyledDialogDescription,
+};
 
 interface TagDialogProps {
   open: boolean;
