@@ -130,6 +130,10 @@ export function useTagForm({
   };
 
   const handleSubmit = async () => {
+    // Re-entry guard: the dialog's Enter keydown handler bypasses the
+    // disabled submit button, so both entry paths must stop here while
+    // a submit is already in flight.
+    if (isSubmitting) return;
     if (!tagName.trim() || !discordChannel.trim()) return;
 
     // Helper function to convert hex color to number

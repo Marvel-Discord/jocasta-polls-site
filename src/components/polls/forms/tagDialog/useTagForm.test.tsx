@@ -101,6 +101,38 @@ describe("useTagForm existing-tag update", () => {
     expect(hook.result.current.submitError).toBe("name already in use");
   });
 
+  it("ignores a second handleSubmit while a submit is in flight (Enter re-entry)", async () => {
+    const { hook, props } = setup();
+    let resolveUpdate!: (value: { success: boolean; tag: Tag }) => void;
+    props.onUpdateExistingTag!.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        })
+    );
+
+    // First submit: starts the request and holds it in flight
+    await act(async () => {
+      hook.result.current.handleSubmit();
+    });
+    expect(hook.result.current.isSubmitting).toBe(true);
+
+    // Second submit while in flight (e.g. Enter keydown bypassing the
+    // disabled submit button) must be a no-op
+    await act(async () => {
+      hook.result.current.handleSubmit();
+    });
+    expect(props.onUpdateExistingTag).toHaveBeenCalledTimes(1);
+
+    // Completing the in-flight request finishes normally
+    await act(async () => {
+      resolveUpdate({ success: true, tag: makeExistingTag() });
+    });
+    expect(props.onUpdateExistingTag).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.isSubmitting).toBe(false);
+    expect(props.onTagUpdated).toHaveBeenCalledTimes(1);
+  });
+
   it("create-mode payload carries end_message_replace from form state", async () => {
     const { hook, props } = setup({
       editingTag: null,
