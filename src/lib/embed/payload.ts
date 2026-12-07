@@ -1,6 +1,7 @@
 import type { Order } from "@/lib/embed/params";
 
 const BYTE_BUDGET = 3000;
+const SITE_TITLE = "Marvel Discord Polls";
 
 export type PayloadKind = "home" | "poll" | "search" | "tag";
 
@@ -170,7 +171,9 @@ function containerFor(
   buttons: EmbedButton[],
   includeTimestamp: boolean
 ): ComponentEmbedContainer {
-  const components: ComponentEmbedChild[] = [];
+  const components: ComponentEmbedChild[] = [
+    { type: 10, content: `## ${SITE_TITLE}` },
+  ];
   if (includeTimestamp && data.endUnix !== null) {
     components.push({
       type: 10,

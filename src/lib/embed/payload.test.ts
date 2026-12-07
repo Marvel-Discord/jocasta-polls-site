@@ -197,7 +197,9 @@ function firstButton(payload: ComponentEmbedPayload) {
 }
 
 function hasTimestamp(payload: ComponentEmbedPayload) {
-  return payload.component.components.some((child) => child.type === 10);
+  return payload.component.components.some(
+    (child) => child.type === 10 && child.content.startsWith("Poll ends <t:")
+  );
 }
 
 describe("buildComponentEmbed", () => {
@@ -207,6 +209,7 @@ describe("buildComponentEmbed", () => {
         type: 17,
         accent_color: 15344424,
         components: [
+          { type: 10, content: "## Marvel Discord Polls" },
           { type: 10, content: "Poll ends <t:1765000000:R>" },
           {
             type: 12,
@@ -243,6 +246,17 @@ describe("buildComponentEmbed", () => {
     });
   });
 
+  it("leads every embed kind with a heading text display", () => {
+    for (const kind of ["poll", "home", "search", "tag"] as const) {
+      const payload = buildComponentEmbed({ ...POLL_DATA, kind });
+      const first = payload.component.components[0];
+      if (first?.type !== 10) {
+        throw new Error(`expected a text display header for ${kind} embeds`);
+      }
+      expect(first.content.startsWith("## ")).toBe(true);
+    }
+  });
+
   it("does not degrade a realistic poll payload", () => {
     const payload = buildComponentEmbed(POLL_DATA);
     expect(byteGuard(payload).ok).toBe(true);
@@ -257,13 +271,13 @@ describe("buildComponentEmbed", () => {
   it("omits the timestamp when endUnix is null", () => {
     const payload = buildComponentEmbed({ ...POLL_DATA, endUnix: null });
     expect(hasTimestamp(payload)).toBe(false);
-    expect(payload.component.components).toHaveLength(2);
+    expect(payload.component.components).toHaveLength(3);
   });
 
   it("omits the action row when there are no buttons", () => {
     const payload = buildComponentEmbed({ ...POLL_DATA, buttons: [] });
     expect(actionRow(payload)).toBeUndefined();
-    expect(payload.component.components).toHaveLength(2);
+    expect(payload.component.components).toHaveLength(3);
   });
 
   it("omits the emoji key when a button has no emoji", () => {
