@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
 import { homeContentKey, pollContentKey } from "@/lib/embed/version";
 
 vi.mock("@/app/polls-app", () => ({ default: () => null }));
@@ -258,5 +259,29 @@ describe("root page generateViewport poll target", () => {
 
     expect(viewport).toStrictEqual({});
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("root page discord component-embed link", () => {
+  it("emits the link tag with the required type attribute for a poll target", async () => {
+    const page = await loadPageModule();
+    const root = await page.default({
+      searchParams: Promise.resolve({ type: "id", search: "31372" }),
+    });
+
+    expect(renderToStaticMarkup(root)).toBe(
+      '<link rel="discord:component-embed" href="https://polls-site.test/embed.json?poll=31372" type="application/json"/>'
+    );
+  });
+
+  it("emits the link tag with the required type attribute for the home target", async () => {
+    const page = await loadPageModule();
+    const root = await page.default({
+      searchParams: Promise.resolve({}),
+    });
+
+    expect(renderToStaticMarkup(root)).toBe(
+      '<link rel="discord:component-embed" href="https://polls-site.test/embed.json" type="application/json"/>'
+    );
   });
 });

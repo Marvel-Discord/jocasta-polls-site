@@ -73,7 +73,11 @@ export default async function Page({ searchParams }: PageProps) {
   const target = parseEmbedParams(toUrlSearchParams(await searchParams));
   return (
     <>
-      <link rel="discord:component-embed" href={buildEmbedHref(SITE_BASE, target)} />
+      <link
+        rel="discord:component-embed"
+        href={buildEmbedHref(SITE_BASE, target)}
+        type="application/json"
+      />
       <PollsApp />
     </>
   );
