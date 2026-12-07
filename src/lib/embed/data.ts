@@ -153,7 +153,7 @@ function discordMessageUrl(poll: ApiPoll): string | undefined {
 export function pollEmbedData(poll: ApiPoll): PayloadData {
   const accentColor = poll.tag_data?.colour ?? RED_ACCENT;
   const pngUrl = versionedUrl(
-    `${PUBLIC_API_BASE}/og/poll/${poll.id}.png`,
+    `${PUBLIC_API_BASE}/og/poll/${poll.id}.webp`,
     pollContentKey(poll)
   );
   const messageUrl = discordMessageUrl(poll);
@@ -190,7 +190,7 @@ export async function resolvePollEmbed(
 }
 
 function brandEmbedData(): PayloadData {
-  const pngUrl = `${PUBLIC_API_BASE}/og/home.png`;
+  const pngUrl = `${PUBLIC_API_BASE}/og/home.webp`;
   return {
     kind: "home",
     title: "Marvel Discord Polls",
@@ -215,7 +215,7 @@ async function homeEmbedData(): Promise<PayloadData> {
   if (latestPollId === null) return brandEmbedData();
   const brand = brandEmbedData();
   const pngUrl = versionedUrl(
-    `${PUBLIC_API_BASE}/og/home.png`,
+    `${PUBLIC_API_BASE}/og/home.webp`,
     homeContentKey(list.data)
   );
   return {
@@ -261,7 +261,7 @@ async function searchEmbedData(target: {
   if (target.tag !== undefined) params.set("tag", String(target.tag));
   params.set("order", target.order);
   const pngUrl = versionedUrl(
-    `${PUBLIC_API_BASE}/og/search.png?${params.toString()}`,
+    `${PUBLIC_API_BASE}/og/search.webp?${params.toString()}`,
     searchContentKey(target, list.data)
   );
   const quoted = `“${target.search}”`;
@@ -302,7 +302,7 @@ async function tagEmbedData(target: {
   const accentColor = tagInfo.colour ?? RED_ACCENT;
   const params = new URLSearchParams({ order: target.order });
   const pngUrl = versionedUrl(
-    `${PUBLIC_API_BASE}/og/tag/${target.tag}.png?${params.toString()}`,
+    `${PUBLIC_API_BASE}/og/tag/${target.tag}.webp?${params.toString()}`,
     tagContentKey(target, list.data)
   );
   const title = `${tagInfo.name} polls`;

@@ -13,7 +13,7 @@ const POLL_DATA: PayloadData = {
   kind: "poll",
   title: "Which 2026 ongoing comic debut was your favourite?",
   accentColor: 15344424,
-  pngUrl: "https://polls-api.marvelcord.com/api/v1/og/poll/31372.png",
+  pngUrl: "https://polls-api.marvelcord.com/api/v1/og/poll/31372.webp",
   endUnix: 1765000000,
   buttons: [
     {
@@ -30,7 +30,7 @@ const POLL_DATA: PayloadData = {
   og: {
     title: "Which 2026 ongoing comic debut was your favourite?",
     description: "Vote on Marvel Discord polls",
-    imageUrl: "https://polls-api.marvelcord.com/api/v1/og/poll/31372.png",
+    imageUrl: "https://polls-api.marvelcord.com/api/v1/og/poll/31372.webp",
     imageWidth: 2000,
     imageHeight: 1050,
     themeColor: "#ea2328",
@@ -216,7 +216,7 @@ describe("buildComponentEmbed", () => {
             items: [
               {
                 media: {
-                  url: "https://polls-api.marvelcord.com/api/v1/og/poll/31372.png",
+                  url: "https://polls-api.marvelcord.com/api/v1/og/poll/31372.webp",
                 },
                 description:
                   "Poll card graphic with question, artwork and total votes",
@@ -314,14 +314,14 @@ describe("buildComponentEmbed", () => {
       kind: "home",
       title: "Jocasta Polls",
       accentColor: 0xea2328,
-      pngUrl: "https://polls-api.marvelcord.com/api/v1/og/home.png",
+      pngUrl: "https://polls-api.marvelcord.com/api/v1/og/home.webp",
       endUnix: null,
       buttons: [{ label: "Open polls", url: "https://polls.marvelcord.com/" }],
       altText: "Marvel Discord polls overview card",
       og: {
         title: "Jocasta Polls",
         description: "Polls for the Marvel Discord",
-        imageUrl: "https://polls-api.marvelcord.com/api/v1/og/home.png",
+        imageUrl: "https://polls-api.marvelcord.com/api/v1/og/home.webp",
         themeColor: "#ea2328",
       },
     };

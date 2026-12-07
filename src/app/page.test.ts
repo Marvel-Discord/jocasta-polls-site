@@ -130,7 +130,7 @@ describe("root page generateMetadata poll target", () => {
       siteName: "Marvel Discord",
       images: [
         {
-          url: `${PUBLIC_API_BASE}/og/poll/31372.png?v=${pollContentKey(apiPoll())}`,
+          url: `${PUBLIC_API_BASE}/og/poll/31372.webp?v=${pollContentKey(apiPoll())}`,
           width: 1200,
           height: 630,
         },
@@ -139,7 +139,7 @@ describe("root page generateMetadata poll target", () => {
     expect(metadata.twitter).toStrictEqual({ card: "summary_large_image" });
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      `${PUBLIC_API_BASE}/og/poll/31372.png?v=${pollContentKey(apiPoll())}`,
+      `${PUBLIC_API_BASE}/og/poll/31372.webp?v=${pollContentKey(apiPoll())}`,
       expect.objectContaining({ method: "HEAD" })
     );
   });
@@ -154,7 +154,7 @@ describe("root page generateMetadata poll target", () => {
     });
 
     expect(metadata.openGraph?.images).toStrictEqual([
-      { url: `${PUBLIC_API_BASE}/og/poll/31372.png?v=${pollContentKey(apiPoll())}` },
+      { url: `${PUBLIC_API_BASE}/og/poll/31372.webp?v=${pollContentKey(apiPoll())}` },
     ]);
     expect(metadata.twitter).toStrictEqual({ card: "summary_large_image" });
   });
@@ -178,7 +178,7 @@ describe("root page generateMetadata poll target", () => {
     );
     expect(metadata.openGraph?.images).toStrictEqual([
       {
-        url: `${PUBLIC_API_BASE}/og/home.png?v=${homeContentKey([apiPoll({ id: 31000 })])}`,
+        url: `${PUBLIC_API_BASE}/og/home.webp?v=${homeContentKey([apiPoll({ id: 31000 })])}`,
       },
     ]);
     expect(metadata.twitter).toBeUndefined();
@@ -201,7 +201,7 @@ describe("root page generateMetadata poll target", () => {
       description: "Vote on Marvel polls – created by the Marvel Discord",
       siteName: "Marvel Discord",
       images: [
-        { url: `${PUBLIC_API_BASE}/og/home.png?v=${homeContentKey([apiPoll({ id: 31000 })])}` },
+        { url: `${PUBLIC_API_BASE}/og/home.webp?v=${homeContentKey([apiPoll({ id: 31000 })])}` },
       ],
     });
     expect(metadata.twitter).toBeUndefined();
@@ -218,7 +218,7 @@ describe("root page generateMetadata poll target", () => {
 
     expect(metadata.title).toBe("Marvel Discord Polls");
     expect(metadata.openGraph?.images).toStrictEqual([
-      { url: `${PUBLIC_API_BASE}/og/home.png` },
+      { url: `${PUBLIC_API_BASE}/og/home.webp` },
     ]);
     expect(metadata.twitter).toBeUndefined();
   });

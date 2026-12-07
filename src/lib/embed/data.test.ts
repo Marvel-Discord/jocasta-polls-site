@@ -127,13 +127,13 @@ describe("resolvePollEmbed", () => {
     expect(resolved.poll).toEqual(poll);
     expect(resolved.data.kind).toBe("poll");
     expect(resolved.data.pngUrl).toBe(
-      `${PUBLIC_API_BASE}/og/poll/31372.png?v=${pollContentKey(poll)}`
+      `${PUBLIC_API_BASE}/og/poll/31372.webp?v=${pollContentKey(poll)}`
     );
     expect(resolved.data.accentColor).toBe(0x2b6cb0);
     expect(resolved.data.og).toMatchObject({
       title: "Which 2026 ongoing comic debut was your favourite?",
       description: "Vote on Marvel Discord polls",
-      imageUrl: `${PUBLIC_API_BASE}/og/poll/31372.png?v=${pollContentKey(poll)}`,
+      imageUrl: `${PUBLIC_API_BASE}/og/poll/31372.webp?v=${pollContentKey(poll)}`,
       themeColor: "#2b6cb0",
     });
     expect(resolved.data.buttons).toStrictEqual([
@@ -305,10 +305,10 @@ describe("resolveEmbedData poll fallbacks (embed.json route semantics)", () => {
 
     expect(payload.kind).toBe("home");
     expect(payload.pngUrl).toBe(
-      `${PUBLIC_API_BASE}/og/home.png?v=${homeContentKey([apiPoll({ id: 31000 })])}`
+      `${PUBLIC_API_BASE}/og/home.webp?v=${homeContentKey([apiPoll({ id: 31000 })])}`
     );
     expect(payload.og.imageUrl).toBe(
-      `${PUBLIC_API_BASE}/og/home.png?v=${homeContentKey([apiPoll({ id: 31000 })])}`
+      `${PUBLIC_API_BASE}/og/home.webp?v=${homeContentKey([apiPoll({ id: 31000 })])}`
     );
     expect(payload.buttons).toStrictEqual([
       { label: "Open polls", url: `${SITE_BASE}/` },
@@ -346,8 +346,8 @@ describe("resolveEmbedData poll fallbacks (embed.json route semantics)", () => {
 
     expect(payload.kind).toBe("home");
     expect(payload.title).toBe("Marvel Discord Polls");
-    expect(payload.pngUrl).toBe(`${PUBLIC_API_BASE}/og/home.png`);
-    expect(payload.og.imageUrl).toBe(`${PUBLIC_API_BASE}/og/home.png`);
+    expect(payload.pngUrl).toBe(`${PUBLIC_API_BASE}/og/home.webp`);
+    expect(payload.og.imageUrl).toBe(`${PUBLIC_API_BASE}/og/home.webp`);
     expect(payload.buttons).toStrictEqual([
       { label: "Open polls", url: `${SITE_BASE}/` },
     ]);
@@ -360,7 +360,7 @@ describe("resolveEmbedData poll fallbacks (embed.json route semantics)", () => {
     const payload = await data.resolveEmbedData({ kind: "home" });
 
     expect(payload.kind).toBe("home");
-    expect(payload.pngUrl).toBe(`${PUBLIC_API_BASE}/og/home.png`);
+    expect(payload.pngUrl).toBe(`${PUBLIC_API_BASE}/og/home.webp`);
     expect(payload.buttons).toStrictEqual([
       { label: "Open polls", url: `${SITE_BASE}/` },
     ]);
@@ -388,10 +388,10 @@ describe("resolveEmbedData poll fallbacks (embed.json route semantics)", () => {
 
     expect(payload.kind).toBe("home");
     expect(payload.pngUrl).toBe(
-      `${PUBLIC_API_BASE}/og/home.png?v=${homeContentKey([apiPoll({ id: 31000 })])}`
+      `${PUBLIC_API_BASE}/og/home.webp?v=${homeContentKey([apiPoll({ id: 31000 })])}`
     );
     expect(payload.og.imageUrl).toBe(
-      `${PUBLIC_API_BASE}/og/home.png?v=${homeContentKey([apiPoll({ id: 31000 })])}`
+      `${PUBLIC_API_BASE}/og/home.webp?v=${homeContentKey([apiPoll({ id: 31000 })])}`
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -403,8 +403,8 @@ describe("resolveEmbedData poll fallbacks (embed.json route semantics)", () => {
     const payload = await data.resolveEmbedMetadata({ kind: "home" });
 
     expect(payload.kind).toBe("home");
-    expect(payload.pngUrl).toBe(`${PUBLIC_API_BASE}/og/home.png`);
-    expect(payload.og.imageUrl).toBe(`${PUBLIC_API_BASE}/og/home.png`);
+    expect(payload.pngUrl).toBe(`${PUBLIC_API_BASE}/og/home.webp`);
+    expect(payload.og.imageUrl).toBe(`${PUBLIC_API_BASE}/og/home.webp`);
   });
 });
 
@@ -422,10 +422,10 @@ describe("search and tag resolution", () => {
     expect(payload.kind).toBe("search");
     expect(payload.title).toBe("Polls matching “thor”");
     expect(payload.pngUrl).toBe(
-      `${PUBLIC_API_BASE}/og/search.png?search=thor&order=newest&v=${searchContentKey({ search: "thor", order: "newest" }, [apiPoll()])}`
+      `${PUBLIC_API_BASE}/og/search.webp?search=thor&order=newest&v=${searchContentKey({ search: "thor", order: "newest" }, [apiPoll()])}`
     );
     expect(payload.og.imageUrl).toBe(
-      `${PUBLIC_API_BASE}/og/search.png?search=thor&order=newest&v=${searchContentKey({ search: "thor", order: "newest" }, [apiPoll()])}`
+      `${PUBLIC_API_BASE}/og/search.webp?search=thor&order=newest&v=${searchContentKey({ search: "thor", order: "newest" }, [apiPoll()])}`
     );
     expect(payload.og.description).toBe("48 polls matching “thor”");
     expect(payload.buttons).toStrictEqual([
@@ -462,7 +462,7 @@ describe("search and tag resolution", () => {
     expect(payload.accentColor).toBe(0x123456);
     expect(payload.og.themeColor).toBe("#123456");
     expect(payload.pngUrl).toBe(
-      `${PUBLIC_API_BASE}/og/search.png?search=thor&tag=227&order=most_votes&v=${searchContentKey({ search: "thor", tag: 227, order: "most_votes" }, [poll])}`
+      `${PUBLIC_API_BASE}/og/search.webp?search=thor&tag=227&order=most_votes&v=${searchContentKey({ search: "thor", tag: 227, order: "most_votes" }, [poll])}`
     );
     expect(payload.og.description).toBe("12 Thor polls matching “thor”");
     expect(payload.buttons).toStrictEqual([
@@ -547,7 +547,7 @@ describe("search and tag resolution", () => {
     expect(payload.kind).toBe("tag");
     expect(payload.title).toBe("Spider-Man polls");
     expect(payload.pngUrl).toBe(
-      `${PUBLIC_API_BASE}/og/tag/227.png?order=oldest&v=${tagContentKey({ tag: 227, order: "oldest" }, [poll])}`
+      `${PUBLIC_API_BASE}/og/tag/227.webp?order=oldest&v=${tagContentKey({ tag: 227, order: "oldest" }, [poll])}`
     );
     expect(payload.og.description).toBe(
       "48 Spider-Man polls on the Marvel Discord"
@@ -598,7 +598,7 @@ describe("search and tag resolution", () => {
     });
 
     expect(payload.kind).toBe("home");
-    expect(payload.pngUrl).toBe(`${PUBLIC_API_BASE}/og/home.png`);
+    expect(payload.pngUrl).toBe(`${PUBLIC_API_BASE}/og/home.webp`);
     expect(payload.buttons).toStrictEqual([
       { label: "Open polls", url: `${SITE_BASE}/` },
     ]);
@@ -632,10 +632,10 @@ describe("API base trailing-slash normalization", () => {
     expect(resolved.ok).toBe(true);
     if (!resolved.ok) throw new Error("expected an ok resolution");
     expect(resolved.data.pngUrl).toBe(
-      `${PUBLIC_API_BASE}/og/poll/31372.png?v=${pollContentKey(apiPoll())}`
+      `${PUBLIC_API_BASE}/og/poll/31372.webp?v=${pollContentKey(apiPoll())}`
     );
     expect(resolved.data.og.imageUrl).toBe(
-      `${PUBLIC_API_BASE}/og/poll/31372.png?v=${pollContentKey(apiPoll())}`
+      `${PUBLIC_API_BASE}/og/poll/31372.webp?v=${pollContentKey(apiPoll())}`
     );
   });
 });
@@ -653,5 +653,44 @@ describe("resolveEmbedMetadata target routing", () => {
 
     expect(payload.kind).toBe("search");
     expect(payload.title).toBe("Polls matching “thor”");
+  });
+});
+
+describe("og image url format", () => {
+  it("pins the .webp extension on every embed kind", async () => {
+    const data = await loadDataModule();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith(`${INTERNAL_API_BASE}/polls/`))
+        return jsonResponse(200, apiPoll());
+      if (url.startsWith(`${INTERNAL_API_BASE}/polls?`))
+        return jsonResponse(200, apiList([apiPoll()]));
+      if (url.startsWith(`${INTERNAL_API_BASE}/tags`))
+        return jsonResponse(200, [apiPoll().tag_data]);
+      throw new Error(`unexpected fetch ${url}`);
+    });
+
+    const targets: EmbedTarget[] = [
+      { kind: "poll", pollId: 31372 },
+      { kind: "search", search: "thor", order: "newest" },
+      { kind: "tag", tag: 227, order: "newest" },
+      { kind: "home" },
+    ];
+    for (const target of targets) {
+      const payload = await data.resolveEmbedData(target);
+      expect(payload.pngUrl).toContain("/og/");
+      expect(new URL(payload.pngUrl).pathname.endsWith(".webp")).toBe(true);
+      expect(payload.og.imageUrl).toBe(payload.pngUrl);
+    }
+  });
+
+  it("pins the .webp extension on the brand fallback url", async () => {
+    const data = await loadDataModule();
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+
+    const payload = await data.resolveEmbedData({ kind: "home" });
+
+    expect(payload.pngUrl).toBe(`${PUBLIC_API_BASE}/og/home.webp`);
+    expect(payload.og.imageUrl).toBe(`${PUBLIC_API_BASE}/og/home.webp`);
   });
 });
