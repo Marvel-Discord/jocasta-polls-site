@@ -1,44 +1,84 @@
-"use client";
+import type { Metadata, Viewport } from "next";
+import { cache } from "react";
+import { buildEmbedHref } from "@/lib/embed/href";
+import { parseEmbedParams, toUrlSearchParams } from "@/lib/embed/params";
+import type { EmbedTarget } from "@/lib/embed/params";
+import { probeOgImageDims, resolveEmbedMetadata, SITE_BASE } from "@/lib/embed/data";
+import type { PayloadData, PayloadOg } from "@/lib/embed/payload";
+import PollsApp from "./polls-app";
 
-import { PollCardSkeleton } from "@/components/polls/main/poll";
-import { PollsLoadingSkeleton, PollsMain } from "@/components/polls";
-import { PollDataProvider } from "@/contexts/PollDataProvider";
-import { EditProvider } from "@/contexts/EditContext";
-import { PollRefetchProvider } from "@/contexts/PollRefetchContext";
-import { useAuthContext } from "@/contexts/AuthProvider";
-import { Suspense, useMemo, useState } from "react";
-import type { Poll } from "@/types/jocasta";
-
-export default function PollsHome() {
-  const skeletons = useMemo(
-    () =>
-      Array.from({ length: 10 }, (_, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: Skeletons
-        <PollCardSkeleton key={index} />
-      )),
-    []
-  );
-
-  return (
-    <Suspense fallback={<PollsLoadingSkeleton skeletons={skeletons} />}>
-      <PollDataProvider>
-        <PollRefetchProvider>
-          <PollsContent skeletons={skeletons} />
-        </PollRefetchProvider>
-      </PollDataProvider>
-    </Suspense>
-  );
+interface PageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-function PollsContent({ skeletons }: { skeletons?: React.ReactNode[] }) {
-  const { user } = useAuthContext();
-  const canEdit = user?.isManager ?? false;
+const loadPollData = cache(async (pollId: number): Promise<PayloadData> =>
+  resolveEmbedMetadata({ kind: "poll", pollId })
+);
 
-  const [polls, setPolls] = useState<Poll[]>([]);
+const loadHomeData = cache(async (): Promise<PayloadData> =>
+  resolveEmbedMetadata({ kind: "home" })
+);
 
+function loadEmbedData(target: EmbedTarget): Promise<PayloadData> {
+  if (target.kind === "poll") return loadPollData(target.pollId);
+  if (target.kind === "home") return loadHomeData();
+  return resolveEmbedMetadata(target);
+}
+
+function toMetadata(
+  og: PayloadOg,
+  dims: { width: number; height: number } | null
+): Metadata {
+  return {
+    title: og.title,
+    ...(og.description !== undefined ? { description: og.description } : {}),
+    openGraph: {
+      type: "website",
+      title: og.title,
+      ...(og.description !== undefined ? { description: og.description } : {}),
+      siteName: "Marvel Discord",
+      images: [
+        {
+          url: og.imageUrl,
+          ...(dims !== null ? { width: dims.width, height: dims.height } : {}),
+        },
+      ],
+    },
+  };
+}
+
+export async function generateMetadata({
+  searchParams,
+}: PageProps): Promise<Metadata> {
+  const target = parseEmbedParams(toUrlSearchParams(await searchParams));
+  const data = await loadEmbedData(target);
+  if (data.kind !== "poll") return toMetadata(data.og, null);
+  const dims = await probeOgImageDims(data.og.imageUrl);
+  return {
+    ...toMetadata(data.og, dims),
+    twitter: { card: "summary_large_image" },
+  };
+}
+
+export async function generateViewport({
+  searchParams,
+}: PageProps): Promise<Viewport> {
+  const target = parseEmbedParams(toUrlSearchParams(await searchParams));
+  if (target.kind !== "poll") return {};
+  const data = await loadEmbedData(target);
+  return data.kind === "poll" ? { themeColor: data.og.themeColor } : {};
+}
+
+export default async function Page({ searchParams }: PageProps) {
+  const target = parseEmbedParams(toUrlSearchParams(await searchParams));
   return (
-    <EditProvider polls={polls} canEdit={canEdit}>
-      <PollsMain skeletons={skeletons} polls={polls} setPolls={setPolls} />
-    </EditProvider>
+    <>
+      <link
+        rel="discord:component-embed"
+        href={buildEmbedHref(SITE_BASE, target)}
+        type="application/json"
+      />
+      <PollsApp />
+    </>
   );
 }
