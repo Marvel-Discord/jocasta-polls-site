@@ -57,7 +57,7 @@ import { pollAppUrl } from "@/lib/embed/payload";
 import { useIsMobile } from "@/utils/isMobile";
 import { useTagContext } from "@/contexts/TagContext";
 import DatePickerComponent from "../forms/datePicker";
-import { TagPill } from "./tagPill";
+import { Pill, TagPill } from "./tagPill";
 
 const Header = styled(Flex)`
   flex-wrap: wrap;
@@ -81,11 +81,7 @@ const SelectTriggerPill = styled(Select.Trigger).attrs({
   }}
 `;
 
-const NewPill = styled(Text).attrs({ size: "1", trim: "both" })`
-  border-radius: 100rem;
-  font-weight: 500;
-  padding-block: 0.3rem;
-  padding-inline: 0.5rem;
+const NewPill = styled(Pill)`
   background-color: var(--red-9);
   color: #fff;
   box-shadow: 0 0 0.5rem var(--red-9);

@@ -106,6 +106,10 @@ function makeExistingTag(): Tag {
   };
 }
 
+function makeExtraTag(overrides: Partial<Tag>): Tag {
+  return { ...makeExistingTag(), tag: 57723, ...overrides };
+}
+
 function renderTagsDialog(open = true) {
   const onOpenChange = vi.fn();
   render(
@@ -188,5 +192,49 @@ describe("TagsDialog", () => {
     expect(screen.queryByTestId("tag-form-stub")).not.toBeInTheDocument();
     expect(screen.getByText("Tags (1)")).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("defaults the sort to Most polls and orders rows by poll_count desc", async () => {
+    vi.mocked(getTags).mockResolvedValue([
+      { ...makeExistingTag(), poll_count: 1 },
+      makeExtraTag({ name: "Most Polled", poll_count: 3 }),
+    ]);
+    renderTagsDialog();
+    await screen.findByText("Best of 2026");
+    const trigger = screen.getByRole("combobox");
+    expect(trigger).toHaveTextContent("Most polls");
+    expect(trigger.querySelector(".lucide-arrow-up-down")).toBeInTheDocument();
+    const content = screen.getByTestId("dialog-content").textContent ?? "";
+    expect(content.indexOf("Most Polled")).toBeLessThan(
+      content.indexOf("Best of 2026")
+    );
+  });
+
+  it("shows (n polls) counts on server rows", async () => {
+    vi.mocked(getTags).mockResolvedValue([
+      { ...makeExistingTag(), poll_count: 1 },
+      makeExtraTag({ name: "Most Polled", poll_count: 3 }),
+    ]);
+    renderTagsDialog();
+    expect(await screen.findByText("(3 polls)")).toBeInTheDocument();
+    expect(screen.getByText("(1 poll)")).toBeInTheDocument();
+  });
+
+  it("hides the count when poll_count is undefined", async () => {
+    vi.mocked(getTags).mockResolvedValue([
+      { ...makeExistingTag(), poll_count: 3 },
+      makeExtraTag({ name: "No Stats Tag" }),
+    ]);
+    renderTagsDialog();
+    expect(await screen.findByText("No Stats Tag")).toHaveTextContent(
+      "No Stats Tag"
+    );
+    expect(screen.getByText("Best of 2026")).toHaveTextContent(
+      "Best of 2026"
+    );
+    expect(await screen.findByText("(3 polls)")).toBeInTheDocument();
+    expect(
+      screen.getByText("No Stats Tag").closest("div")
+    ).not.toHaveTextContent("poll");
   });
 });

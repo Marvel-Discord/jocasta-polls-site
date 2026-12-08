@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, Dialog, Flex, Select, Text } from "@radix-ui/themes";
 import styled from "styled-components";
-import { Edit, Plus } from "lucide-react";
+import { Edit, Plus, ArrowUpDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { useTagContext } from "@/contexts/TagContext";
@@ -59,14 +59,14 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
   const { getChannelName } = useChannels();
   const [view, setView] = useState<View>("list");
   const [selectedTag, setSelectedTag] = useState<TagFormData | null>(null);
-  const [sortKey, setSortKey] = useState<TagSortKey>("default");
+  const [sortKey, setSortKey] = useState<TagSortKey>("polls-desc");
 
   useEffect(() => {
     if (!open) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- resets state when the dialog closes
       setView("list");
       setSelectedTag(null);
-      setSortKey("default");
+      setSortKey("polls-desc");
     }
   }, [open]);
 
@@ -125,7 +125,13 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
                 value={sortKey}
                 onValueChange={(value) => setSortKey(value as TagSortKey)}
               >
-                <Select.Trigger variant="soft" aria-label="Sort tags" />
+                <Select.Trigger variant="soft" aria-label="Sort tags">
+                  <Flex align="center" gap="1">
+                    {sortOptions.find((option) => option.value === sortKey)
+                      ?.label ?? "Most polls"}
+                    <ArrowUpDown size={14} />
+                  </Flex>
+                </Select.Trigger>
                 <Select.Content>
                   {sortOptions.map((option) => (
                     <Select.Item key={option.value} value={option.value}>
@@ -147,6 +153,12 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
               <TagRow key={tag.tag} onClick={() => openForm(tag)}>
                 <TagPill $tag={tag}>{tag.name}</TagPill>
                 <ChannelName>{channelLabel(tag)}</ChannelName>
+                {tag.poll_count !== undefined && (
+                  <Text size="1" color="gray">
+                    ({tag.poll_count}{" "}
+                    {tag.poll_count === 1 ? "poll" : "polls"})
+                  </Text>
+                )}
                 <EditIconButton
                   variant="ghost"
                   size="1"
