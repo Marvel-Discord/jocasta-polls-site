@@ -4,7 +4,7 @@ import { useTagContext } from "@/contexts/TagContext";
 import { intToColorHex } from "@/utils";
 import config from "@/app/config/config";
 
-// Extended type for form data (includes pending tag fields)
+// Form-state shape: partial server tag fields for edit/create form state
 export type TagFormData = Partial<Tag>;
 
 interface UseTagFormProps {
@@ -227,7 +227,6 @@ export function useTagForm({
     } finally {
       setIsSubmitting(false);
     }
-    return;
   };
 
   const handleCancel = () => {
