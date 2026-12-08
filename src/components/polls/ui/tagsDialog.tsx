@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Button, Dialog, Flex, Text } from "@radix-ui/themes";
+import { useEffect, useMemo, useState } from "react";
+import { Button, Dialog, Flex, Select, Text } from "@radix-ui/themes";
 import styled from "styled-components";
-import { ArrowLeft, Edit, Plus } from "lucide-react";
+import { Edit, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { useTagContext } from "@/contexts/TagContext";
@@ -16,6 +16,12 @@ import {
 } from "../forms/tagDialog";
 import type { TagFormData } from "../forms/tagDialog";
 import { TagPill } from "./tagPill";
+import {
+  availableSortOptions,
+  hasTagStats,
+  sortTagEntries,
+  type TagSortKey,
+} from "./tagSort";
 
 const TagRow = styled(Flex)`
   align-items: center;
@@ -37,6 +43,10 @@ const ChannelName = styled(Text)`
   white-space: nowrap;
 `;
 
+const EditIconButton = styled(Button)`
+  margin-right: 6px;
+`;
+
 type View = "list" | "form";
 
 interface TagsDialogProps {
@@ -50,12 +60,14 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
   const { getChannelName } = useChannels();
   const [view, setView] = useState<View>("list");
   const [selectedTag, setSelectedTag] = useState<TagFormData | null>(null);
+  const [sortKey, setSortKey] = useState<TagSortKey>("default");
 
   useEffect(() => {
     if (!open) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- resets view state when the dialog closes
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- resets state when the dialog closes
       setView("list");
       setSelectedTag(null);
+      setSortKey("default");
     }
   }, [open]);
 
@@ -90,17 +102,46 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
 
   const channelLabel = (tag: TagFormData) => {
     if (tag.channel_id === undefined) return "unknown channel";
-    return getChannelName(tag.channel_id.toString()) ?? "unknown channel";
+    const name = getChannelName(tag.channel_id.toString());
+    return name ? `#${name}` : "unknown channel";
   };
 
   const total = pendingTags.length + tagsOrder.length;
+
+  const serverTags = useMemo(() => {
+    const entries = tagsOrder
+      .map((id) => tags[id])
+      .filter((tag) => tag !== undefined);
+    return sortTagEntries(entries, sortKey);
+  }, [tags, tagsOrder, sortKey]);
+
+  const sortOptions = useMemo(
+    () => availableSortOptions(hasTagStats(Object.values(tags))),
+    [tags]
+  );
 
   return (
     <Dialog.Root open={open} onOpenChange={handleDialogOpenChange}>
       <StyledDialogContent>
         {view === "list" ? (
           <Flex direction="column" gap="2">
-            <StyledDialogTitle>Tags ({total})</StyledDialogTitle>
+            <Flex justify="between" align="center">
+              <StyledDialogTitle>Tags ({total})</StyledDialogTitle>
+              <Select.Root
+                size="1"
+                value={sortKey}
+                onValueChange={(value) => setSortKey(value as TagSortKey)}
+              >
+                <Select.Trigger variant="soft" aria-label="Sort tags" />
+                <Select.Content>
+                  {sortOptions.map((option) => (
+                    <Select.Item key={option.value} value={option.value}>
+                      {option.label}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select.Root>
+            </Flex>
             <StyledDialogDescription>
               Select a tag to edit it, or create a new one.
             </StyledDialogDescription>
@@ -119,7 +160,7 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
                 <Text size="1" color="gray">
                   pending
                 </Text>
-                <Button
+                <EditIconButton
                   variant="ghost"
                   size="1"
                   aria-label={`Edit tag ${tag.name ?? ""}`}
@@ -129,30 +170,26 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
                   }}
                 >
                   <Edit size={14} />
-                </Button>
+                </EditIconButton>
               </TagRow>
             ))}
-            {tagsOrder.map((tagId) => {
-              const tag = tags[tagId];
-              if (!tag) return null;
-              return (
-                <TagRow key={tag.tag} onClick={() => openForm(tag)}>
-                  <TagPill $tag={tag}>{tag.name}</TagPill>
-                  <ChannelName>{channelLabel(tag)}</ChannelName>
-                  <Button
-                    variant="ghost"
-                    size="1"
-                    aria-label={`Edit tag ${tag.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openForm(tag);
-                    }}
-                  >
-                    <Edit size={14} />
-                  </Button>
-                </TagRow>
-              );
-            })}
+            {serverTags.map((tag) => (
+              <TagRow key={tag.tag} onClick={() => openForm(tag)}>
+                <TagPill $tag={tag}>{tag.name}</TagPill>
+                <ChannelName>{channelLabel(tag)}</ChannelName>
+                <EditIconButton
+                  variant="ghost"
+                  size="1"
+                  aria-label={`Edit tag ${tag.name}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openForm(tag);
+                  }}
+                >
+                  <Edit size={14} />
+                </EditIconButton>
+              </TagRow>
+            ))}
             <Flex justify="end" mt="4">
               <Button onClick={() => openForm(null)}>
                 <Plus size={16} />
@@ -161,25 +198,15 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
             </Flex>
           </Flex>
         ) : (
-          <Flex direction="column" gap="2">
-            <Button
-              variant="ghost"
-              size="1"
-              aria-label="Back to tags"
-              onClick={() => setView("list")}
-            >
-              <ArrowLeft size={14} />
-              Back to tags
-            </Button>
-            <TagForm
-              editingTag={selectedTag}
-              onTagCreated={handleTagCreated}
-              onTagUpdated={handleTagUpdated}
-              onOpenChange={(nextOpen) => {
-                if (!nextOpen) setView("list");
-              }}
-            />
-          </Flex>
+          <TagForm
+            editingTag={selectedTag}
+            onTagCreated={handleTagCreated}
+            onTagUpdated={handleTagUpdated}
+            onOpenChange={(nextOpen) => {
+              if (!nextOpen) setView("list");
+            }}
+            onBack={() => setView("list")}
+          />
         )}
       </StyledDialogContent>
     </Dialog.Root>

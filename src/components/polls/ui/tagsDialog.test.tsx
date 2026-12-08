@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { Theme } from "@radix-ui/themes";
 
 vi.mock("@/api/polls/tags", () => ({
@@ -111,7 +111,7 @@ describe("TagsDialog", () => {
   it("renders existing tags with channel names and the count in the title", async () => {
     renderTagsDialog();
     expect(await screen.findByText("Best of 2026")).toBeInTheDocument();
-    expect(screen.getByText("tagging")).toBeInTheDocument();
+    expect(screen.getByText("#tagging")).toBeInTheDocument();
     expect(screen.getByText("Tags (1)")).toBeInTheDocument();
   });
 
@@ -132,12 +132,11 @@ describe("TagsDialog", () => {
     expect(screen.getByText("unknown channel")).toBeInTheDocument();
   });
 
-  it("opens the form for the selected tag and offers back navigation", async () => {
+  it("opens the form for the selected tag", async () => {
     renderTagsDialog();
     fireEvent.click(await screen.findByText("Best of 2026"));
     expect(screen.getByTestId("tag-form-stub")).toBeInTheDocument();
     expect(screen.getByText(/editing: "Best of 2026"/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /back to tags/i })).toBeInTheDocument();
   });
 
   it("opens the form in create mode from the footer button", async () => {
