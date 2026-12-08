@@ -1,8 +1,8 @@
 import axios from "axios";
-import config from "@/app/config/config";
+import { pollsApiBaseUrl } from "@/app/config/config";
 
 export const axiosPollsInstance = axios.create({
-	baseURL: config.apiUrlPolls,
+	baseURL: pollsApiBaseUrl(),
 	headers: {
 		"Content-Type": "application/json",
 	},
