@@ -139,11 +139,11 @@ export default function EditButton({
       <Button
         variant="surface"
         size="2"
-        aria-label="View tags"
+        aria-label="View & edit tags"
         onClick={() => setTagsDialogOpen(true)}
       >
         <Tags size={20} />
-        View tags
+        View & edit tags
       </Button>
       {validationErrors.size > 0 && (
         <CardStyle>

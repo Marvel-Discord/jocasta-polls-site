@@ -58,7 +58,7 @@ describe("EditButton panel (edit mode)", () => {
   it("renders the View tags button instead of the inline tag cards", () => {
     renderEditButton();
     expect(
-      screen.getByRole("button", { name: /view tags/i })
+      screen.getByRole("button", { name: /view & edit tags/i })
     ).toBeInTheDocument();
     expect(screen.queryByText("Tags to create")).not.toBeInTheDocument();
     expect(screen.queryByText("pending tag")).not.toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("EditButton panel (edit mode)", () => {
   it("opens the TagsDialog when View tags is clicked", () => {
     renderEditButton();
     expect(screen.queryByTestId("tags-dialog-stub")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /view tags/i }));
+    fireEvent.click(screen.getByRole("button", { name: /view & edit tags/i }));
     expect(tagsDialogProps.open).toBe(true);
     expect(screen.getByTestId("tags-dialog-stub")).toBeInTheDocument();
   });

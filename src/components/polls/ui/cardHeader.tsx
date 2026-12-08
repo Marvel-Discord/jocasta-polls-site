@@ -54,7 +54,6 @@ import { TitleText } from "@/components/titleText";
 import { useIsMobile } from "@/utils/isMobile";
 import { useTagContext } from "@/contexts/TagContext";
 import DatePickerComponent from "../forms/datePicker";
-import { TagDialog } from "../forms/tagDialog";
 import { TagPill } from "./tagPill";
 
 const Header = styled(Flex)`
@@ -910,7 +909,6 @@ export function PollCardHeader({
   const totalVotes = poll.total_votes;
   const dateTime = poll.start_time ? new Date(poll.start_time) : null;
   const endDateTime = poll.end_time ? new Date(poll.end_time) : null;
-  const [createTagDialogOpen, setCreateTagDialogOpen] = useState(false);
   const isNew = dateTime
     ? // eslint-disable-next-line react-hooks/purity -- pre-existing, copied from marvel-discord-site
       dateTime.getTime() > Date.now() - 1000 * 60 * 60 * 24 * 2
@@ -922,14 +920,7 @@ export function PollCardHeader({
         }/${poll.message_id}`
       : "";
 
-  const { tags, tagsOrder, pendingTags, addPendingTag } = useTagContext();
-
-  const handleTagCreated = (newTag: TagFormData) => {
-    // Add to global pending tags via context
-    addPendingTag(newTag);
-    // Set as the current tag (cast to Tag for compatibility)
-    setTag?.(newTag as Tag);
-  };
+  const { tags, tagsOrder, pendingTags } = useTagContext();
 
   return (
     <Header align="center" justify="start" gap="3">
@@ -941,22 +932,18 @@ export function PollCardHeader({
             size="1"
             value={tag ? tag.tag.toString() : "Select tag"}
             onValueChange={(value) => {
-              if (value === "new") {
-                setCreateTagDialogOpen(true);
-              } else {
-                const tagId = Number(value);
-                // First check if it's a pending tag (negative ID)
-                if (tagId < 0) {
-                  const pendingTag = pendingTags.find(
-                    (tag) => tag.tag === tagId
-                  );
-                  if (pendingTag) {
-                    setTag(pendingTag as Tag);
-                  }
-                } else {
-                  // It's an existing tag
-                  setTag(tags[tagId]);
+              const tagId = Number(value);
+              // First check if it's a pending tag (negative ID)
+              if (tagId < 0) {
+                const pendingTag = pendingTags.find(
+                  (tag) => tag.tag === tagId
+                );
+                if (pendingTag) {
+                  setTag(pendingTag as Tag);
                 }
+              } else {
+                // It's an existing tag
+                setTag(tags[tagId]);
               }
             }}
           >
@@ -965,7 +952,6 @@ export function PollCardHeader({
               {poll.num && ` • #${poll.num}`}
             </SelectTriggerPill>
             <Select.Content>
-              <Select.Item value="new">Create new tag</Select.Item>
               {pendingTags.length > 0 && (
                 <>
                   <Select.Separator />
@@ -991,11 +977,6 @@ export function PollCardHeader({
               })}
             </Select.Content>
           </Select.Root>
-          <TagDialog
-            open={createTagDialogOpen}
-            onOpenChange={setCreateTagDialogOpen}
-            onTagCreated={handleTagCreated}
-          />
         </>
       ) : (
         <TagPill $tag={tag}>
