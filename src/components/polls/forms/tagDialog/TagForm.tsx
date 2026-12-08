@@ -1,5 +1,5 @@
-import { ChangeEvent } from "react";
-import { Text } from "@radix-ui/themes";
+import { ChangeEvent, useState } from "react";
+import { AlertDialog, Button, Flex, Text } from "@radix-ui/themes";
 import { ChannelSelect } from "../channelSelect";
 import { RoleSelect } from "../roleSelect";
 import { EndMessageSelect } from "../endMessageSelect";
@@ -77,9 +77,21 @@ export function TagForm({
     onOpenChange,
   });
 
+  const [confirmCreate, setConfirmCreate] = useState(false);
+
+  // True creation (no editingTag) confirms before committing: tags cannot
+  // be deleted once created. Editing an existing or pending tag never does.
+  const attemptSubmit = () => {
+    if (!isEditing && canSubmit && !isSubmitting) {
+      setConfirmCreate(true);
+      return;
+    }
+    handleSubmit();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
-      handleSubmit();
+      attemptSubmit();
     }
   };
 
@@ -186,7 +198,7 @@ export function TagForm({
         <FormActions
           isEditing={isEditing}
           onCancel={handleCancel}
-          onSubmit={handleSubmit}
+          onSubmit={attemptSubmit}
           canSubmit={canSubmit && !isSubmitting}
           onBack={onBack}
         />
@@ -196,6 +208,25 @@ export function TagForm({
           </Text>
         )}
       </FormContainer>
+
+      <AlertDialog.Root open={confirmCreate} onOpenChange={setConfirmCreate}>
+        <AlertDialog.Content maxWidth="380px">
+          <AlertDialog.Title>Create this tag?</AlertDialog.Title>
+          <AlertDialog.Description>
+            Tags can&apos;t be deleted once created.
+          </AlertDialog.Description>
+          <Flex gap="3" mt="4" justify="end">
+            <AlertDialog.Cancel>
+              <Button variant="soft" color="gray">
+                Cancel
+              </Button>
+            </AlertDialog.Cancel>
+            <AlertDialog.Action>
+              <Button onClick={handleSubmit}>Create Tag</Button>
+            </AlertDialog.Action>
+          </Flex>
+        </AlertDialog.Content>
+      </AlertDialog.Root>
     </>
   );
 }

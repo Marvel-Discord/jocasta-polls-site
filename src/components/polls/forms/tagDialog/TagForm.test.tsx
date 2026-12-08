@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { Theme, Dialog } from "@radix-ui/themes";
 
 vi.mock("@/api/polls/tags", () => ({
@@ -102,5 +102,67 @@ describe("TagForm", () => {
     expect(
       screen.queryByRole("button", { name: /back to tags/i })
     ).not.toBeInTheDocument();
+  });
+
+  it("create submit opens a confirmation; cancel keeps the form", () => {
+    const onTagCreated = vi.fn();
+    renderTagForm({ onTagCreated });
+    fireEvent.change(screen.getByPlaceholderText("Enter tag name"), {
+      target: { value: "confirm me" },
+    });
+    fireEvent.click(screen.getByTestId("channel-select"));
+    fireEvent.click(screen.getByRole("button", { name: "Create Tag" }));
+
+    const dialog = screen.getByRole("alertdialog");
+    expect(
+      within(dialog).getByText("Tags can't be deleted once created.")
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(onTagCreated).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("confirming the dialog creates the tag", () => {
+    const onTagCreated = vi.fn();
+    const onOpenChange = vi.fn();
+    renderTagForm({ onTagCreated, onOpenChange });
+    fireEvent.change(screen.getByPlaceholderText("Enter tag name"), {
+      target: { value: "confirmed tag" },
+    });
+    fireEvent.click(screen.getByTestId("channel-select"));
+    fireEvent.click(screen.getByRole("button", { name: "Create Tag" }));
+
+    const dialog = screen.getByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create Tag" }));
+
+    expect(onTagCreated).toHaveBeenCalledTimes(1);
+    expect(onTagCreated.mock.calls[0][0]).toMatchObject({
+      name: "confirmed tag",
+      tag: expect.any(Number),
+    });
+    expect(onTagCreated.mock.calls[0][0].tag).toBeLessThan(0);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("Enter key in the create form opens the confirmation too", () => {
+    const onTagCreated = vi.fn();
+    renderTagForm({ onTagCreated });
+    fireEvent.change(screen.getByPlaceholderText("Enter tag name"), {
+      target: { value: "enter key tag" },
+    });
+    fireEvent.click(screen.getByTestId("channel-select"));
+    fireEvent.keyDown(screen.getByPlaceholderText("Enter tag name"), {
+      key: "Enter",
+    });
+
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(onTagCreated).not.toHaveBeenCalled();
+  });
+
+  it("editing an existing tag never asks for confirmation", () => {
+    renderTagForm({ editingTag: makeExistingTag() });
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });
