@@ -14,7 +14,6 @@ import {
   StyledTextArea,
   HelperText,
   StyledDialogTitle,
-  StyledDialogDescription,
 } from "./styles";
 import { useTagForm, type TagFormData } from "./useTagForm";
 import { ColorPicker } from "./ColorPicker";
@@ -27,6 +26,7 @@ export interface TagFormProps {
   onTagCreated: (tag: TagFormData) => void;
   onTagUpdated?: (tag: Tag) => void;
   onOpenChange: (open: boolean) => void;
+  onBack?: () => void;
 }
 
 export function TagForm({
@@ -34,6 +34,7 @@ export function TagForm({
   onTagCreated,
   onTagUpdated,
   onOpenChange,
+  onBack,
 }: TagFormProps) {
   const { updateExistingTag } = useTagContext();
 
@@ -89,13 +90,8 @@ export function TagForm({
   return (
     <>
       <StyledDialogTitle>
-        {isEditing ? "Edit Tag" : "Create New Tag"}
+        {isEditing ? "Edit Tag" : "Create Tag"}
       </StyledDialogTitle>
-      <StyledDialogDescription>
-        {isEditing
-          ? "Edit the tag settings."
-          : "Create a new tag for categorising polls."}
-      </StyledDialogDescription>
 
       <FormContainer>
         <RequiredFieldsContainer>
@@ -192,6 +188,7 @@ export function TagForm({
           onCancel={handleCancel}
           onSubmit={handleSubmit}
           canSubmit={canSubmit && !isSubmitting}
+          onBack={onBack}
         />
         {submitError && (
           <Text size="1" color="red">

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { Theme, Dialog } from "@radix-ui/themes";
 
 vi.mock("@/api/polls/tags", () => ({
@@ -8,7 +8,14 @@ vi.mock("@/api/polls/tags", () => ({
   updateTag: vi.fn(),
 }));
 vi.mock("../channelSelect", () => ({
-  ChannelSelect: () => <div data-testid="channel-select" />,
+  ChannelSelect: ({ onValueChange }: { onValueChange: (v: string) => void }) => (
+    <button
+      data-testid="channel-select"
+      onClick={() => onValueChange("1109032560471842826")}
+    >
+      channel
+    </button>
+  ),
 }));
 vi.mock("../roleSelect", () => ({
   RoleSelect: () => <div data-testid="role-select" />,
@@ -71,7 +78,9 @@ function renderTagForm(props: Partial<React.ComponentProps<typeof TagForm>> = {}
 describe("TagForm", () => {
   it("shows the create title and a disabled submit when no editingTag", () => {
     renderTagForm();
-    expect(screen.getByText("Create New Tag")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Create Tag" })
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create Tag" })).toBeDisabled();
   });
 
@@ -79,5 +88,19 @@ describe("TagForm", () => {
     renderTagForm({ editingTag: makeExistingTag() });
     expect(screen.getByText("Edit Tag")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save Changes" })).toBeEnabled();
+  });
+
+  it("renders a back button that calls onBack when provided", () => {
+    const onBack = vi.fn();
+    renderTagForm({ onBack });
+    fireEvent.click(screen.getByRole("button", { name: /back to tags/i }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders no back button when onBack is not provided", () => {
+    renderTagForm();
+    expect(
+      screen.queryByRole("button", { name: /back to tags/i })
+    ).not.toBeInTheDocument();
   });
 });
