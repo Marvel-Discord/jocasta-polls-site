@@ -15,6 +15,7 @@ import {
   StyledDialogDescription,
 } from "../forms/tagDialog";
 import type { TagFormData } from "../forms/tagDialog";
+import type { Tag } from "@/types/jocasta";
 import { TagPill } from "./tagPill";
 import {
   availableSortOptions,
@@ -55,8 +56,7 @@ interface TagsDialogProps {
 }
 
 export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
-  const { tags, tagsOrder, pendingTags, addPendingTag, updatePendingTag } =
-    useTagContext();
+  const { tags, tagsOrder, pendingTags } = useTagContext();
   const { getChannelName } = useChannels();
   const [view, setView] = useState<View>("list");
   const [selectedTag, setSelectedTag] = useState<TagFormData | null>(null);
@@ -86,14 +86,8 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
     setView("form");
   };
 
-  const handleTagCreated = (tag: TagFormData) => {
-    if (selectedTag && selectedTag.tag !== undefined) {
-      updatePendingTag(selectedTag.tag, tag);
-      toast.success("Tag updated");
-    } else {
-      addPendingTag(tag);
-      toast.success("Tag created");
-    }
+  const handleTagCreated = (tag: Tag) => {
+    toast.success("Tag created");
   };
 
   const handleTagUpdated = () => {

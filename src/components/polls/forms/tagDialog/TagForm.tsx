@@ -23,7 +23,7 @@ import { FormActions } from "./FormActions";
 
 export interface TagFormProps {
   editingTag?: TagFormData | null;
-  onTagCreated: (tag: TagFormData) => void;
+  onTagCreated: (tag: Tag) => void;
   onTagUpdated?: (tag: Tag) => void;
   onOpenChange: (open: boolean) => void;
   onBack?: () => void;
@@ -36,7 +36,7 @@ export function TagForm({
   onOpenChange,
   onBack,
 }: TagFormProps) {
-  const { updateExistingTag } = useTagContext();
+  const { updateExistingTag, createNewTag } = useTagContext();
 
   const {
     tagName,
@@ -74,6 +74,7 @@ export function TagForm({
     onTagCreated,
     onTagUpdated,
     onUpdateExistingTag: updateExistingTag,
+    onCreateNewTag: createNewTag,
     onOpenChange,
   });
 
@@ -200,6 +201,7 @@ export function TagForm({
           onCancel={handleCancel}
           onSubmit={attemptSubmit}
           canSubmit={canSubmit && !isSubmitting}
+          isSaving={isSubmitting}
           onBack={onBack}
         />
         {submitError && (

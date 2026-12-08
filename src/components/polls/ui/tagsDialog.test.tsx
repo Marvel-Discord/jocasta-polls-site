@@ -37,7 +37,23 @@ vi.mock("../forms/tagDialog", () => ({
       editing: {JSON.stringify((props.editingTag as { name?: string } | null)?.name ?? null)}
       <button
         onClick={() => {
-          props.onTagCreated({ tag: -200, name: "comics 2" });
+          props.onTagCreated({
+            tag: 200,
+            name: "comics 2",
+            guild_id: BigInt("281648235557421056"),
+            channel_id: BigInt("1109032560471842826"),
+            crosspost_channels: [],
+            crosspost_servers: [],
+            current_num: null,
+            colour: null,
+            end_message: null,
+            end_message_latest_ids: [],
+            end_message_replace: false,
+            end_message_role_ids: [],
+            end_message_ping: false,
+            end_message_self_assign: false,
+            persistent: true,
+          } as Tag);
           props.onOpenChange(false);
         }}
       >
@@ -147,18 +163,14 @@ describe("TagsDialog", () => {
     expect(screen.getByText("editing: null")).toBeInTheDocument();
   });
 
-  it("create adds a pending tag, toasts, and returns to the list (pending first)", async () => {
+  it("create toasts and returns to the list", async () => {
     renderTagsDialog();
     await screen.findByText("Best of 2026");
     fireEvent.click(screen.getByRole("button", { name: /create new tag/i }));
     fireEvent.click(screen.getByText("fire-create"));
     expect(screen.queryByTestId("tag-form-stub")).not.toBeInTheDocument();
     expect(toast.success).toHaveBeenCalledWith("Tag created");
-    expect(await screen.findByText("comics 2")).toBeInTheDocument();
-    expect(screen.getByText("pending")).toBeInTheDocument();
-    expect(screen.getByText("Tags (2)")).toBeInTheDocument();
-    const content = screen.getByTestId("dialog-content").textContent ?? "";
-    expect(content.indexOf("comics 2")).toBeLessThan(content.indexOf("Best of 2026"));
+    expect(screen.getByText("Tags (1)")).toBeInTheDocument();
   });
 
   it("update toasts and returns to the list", async () => {

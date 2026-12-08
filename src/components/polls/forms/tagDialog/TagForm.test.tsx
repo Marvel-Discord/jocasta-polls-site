@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { Theme, Dialog } from "@radix-ui/themes";
 
 vi.mock("@/api/polls/tags", () => ({
@@ -25,6 +31,7 @@ vi.mock("../endMessageSelect", () => ({
 }));
 
 import { TagProvider } from "@/contexts/TagContext";
+import { createTag } from "@/api/polls/tags";
 import { TagForm } from "./TagForm";
 import type { Tag } from "@/types/jocasta";
 
@@ -123,9 +130,11 @@ describe("TagForm", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
-  it("confirming the dialog creates the tag", () => {
+  it("confirming the dialog creates the tag", async () => {
     const onTagCreated = vi.fn();
     const onOpenChange = vi.fn();
+    const serverTag = { ...makeExistingTag(), tag: 42, name: "confirmed tag" };
+    vi.mocked(createTag).mockResolvedValueOnce(serverTag);
     renderTagForm({ onTagCreated, onOpenChange });
     fireEvent.change(screen.getByPlaceholderText("Enter tag name"), {
       target: { value: "confirmed tag" },
@@ -136,13 +145,33 @@ describe("TagForm", () => {
     const dialog = screen.getByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Create Tag" }));
 
-    expect(onTagCreated).toHaveBeenCalledTimes(1);
-    expect(onTagCreated.mock.calls[0][0]).toMatchObject({
-      name: "confirmed tag",
-      tag: expect.any(Number),
-    });
-    expect(onTagCreated.mock.calls[0][0].tag).toBeLessThan(0);
+    await waitFor(() => expect(onTagCreated).toHaveBeenCalledTimes(1));
+    expect(createTag).toHaveBeenCalledTimes(1);
+    const payload = vi.mocked(createTag).mock.calls[0][0] as Record<
+      string,
+      unknown
+    >;
+    expect(payload).toMatchObject({ name: "confirmed tag" });
+    expect(payload.tag).toBeUndefined();
+    expect(onTagCreated.mock.calls[0][0].tag).toBe(42);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("create failure keeps the form open with the error", async () => {
+    const onTagCreated = vi.fn();
+    vi.mocked(createTag).mockRejectedValueOnce(new Error("nope"));
+    renderTagForm({ onTagCreated });
+    fireEvent.change(screen.getByPlaceholderText("Enter tag name"), {
+      target: { value: "confirmed tag" },
+    });
+    fireEvent.click(screen.getByTestId("channel-select"));
+    fireEvent.click(screen.getByRole("button", { name: "Create Tag" }));
+
+    const dialog = screen.getByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create Tag" }));
+
+    expect(await screen.findByText("nope")).toBeInTheDocument();
+    expect(onTagCreated).not.toHaveBeenCalled();
   });
 
   it("Enter key in the create form opens the confirmation too", () => {

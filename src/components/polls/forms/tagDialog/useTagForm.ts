@@ -9,11 +9,14 @@ export type TagFormData = Partial<Tag>;
 
 interface UseTagFormProps {
   editingTag?: TagFormData | null;
-  onTagCreated: (tag: TagFormData) => void;
+  onTagCreated: (tag: Tag) => void;
   onTagUpdated?: (tag: Tag) => void;
   onUpdateExistingTag?: (
     tagId: number,
     changes: Partial<Omit<Tag, "tag">>
+  ) => Promise<{ success: boolean; tag?: Tag; message?: string }>;
+  onCreateNewTag: (
+    tagData: Omit<Tag, "tag">
   ) => Promise<{ success: boolean; tag?: Tag; message?: string }>;
   onOpenChange: (open: boolean) => void;
 }
@@ -23,6 +26,7 @@ export function useTagForm({
   onTagCreated,
   onTagUpdated,
   onUpdateExistingTag,
+  onCreateNewTag,
   onOpenChange,
 }: UseTagFormProps) {
   const [tagName, setTagName] = useState("");
@@ -188,41 +192,42 @@ export function useTagForm({
       return;
     }
 
-    const tag: TagFormData = isEditing
-      ? {
-          ...editingTag,
-          name: tagName.trim(),
-          channel_id: discordChannel ? BigInt(discordChannel) : BigInt(0),
-          current_num: currentNum,
-          colour: colorToNumber(colour),
-          end_message: endMessage || null,
-          end_message_role_ids: roleIdsToBigInt(endMessageRoleIds),
-          end_message_ping: endMessagePing,
-          end_message_self_assign: endMessageSelfAssign,
-          end_message_replace: endMessageReplace,
-          persistent: persistent,
-        }
-      : {
-          tag: -Date.now(), // negative ID to indicate it's pending
-          name: tagName.trim(),
-          channel_id: discordChannel ? BigInt(discordChannel) : BigInt(0),
-          colour: colorToNumber(colour),
-          current_num: currentNum,
-          end_message: endMessage || null,
-          end_message_role_ids: roleIdsToBigInt(endMessageRoleIds),
-          end_message_ping: endMessagePing,
-          end_message_self_assign: endMessageSelfAssign,
-          end_message_replace: endMessageReplace,
-          persistent: persistent,
-          guild_id: BigInt(config.guildId), // Default Marvel Discord guild ID
-          crosspost_channels: [],
-          crosspost_servers: [],
-          end_message_latest_ids: [],
-        };
-
-    onTagCreated(tag);
-    onOpenChange(false);
-    resetForm();
+    // Create: POST immediately; the server tag lands in TagContext state.
+    const tagData: Omit<Tag, "tag"> = {
+      name: tagName.trim(),
+      guild_id: BigInt(config.guildId),
+      channel_id: discordChannel ? BigInt(discordChannel) : BigInt(0),
+      crosspost_channels: [],
+      crosspost_servers: [],
+      current_num: currentNum,
+      colour: colorToNumber(colour),
+      end_message: endMessage || null,
+      end_message_role_ids: roleIdsToBigInt(endMessageRoleIds),
+      end_message_ping: endMessagePing,
+      end_message_self_assign: endMessageSelfAssign,
+      end_message_replace: endMessageReplace,
+      end_message_latest_ids: [],
+      persistent: persistent,
+    };
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      const result = await onCreateNewTag(tagData);
+      if (result.success && result.tag) {
+        onTagCreated(result.tag);
+        onOpenChange(false);
+        resetForm();
+      } else {
+        setSubmitError(result.message || "Failed to create tag");
+      }
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : "Failed to create tag"
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+    return;
   };
 
   const handleCancel = () => {
