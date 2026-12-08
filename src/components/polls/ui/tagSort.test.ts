@@ -70,7 +70,7 @@ describe("sortTagEntries", () => {
   it("treats missing stat values as zero / null", () => {
     const bare = [tag({ tag: 4, name: "bare" }), tag({ tag: 5, name: "also bare" })];
     expect(sortTagEntries(bare, "polls-desc").map((t) => t.tag)).toEqual([5, 4]);
-    expect(sortTagEntries(bare, "recent-poll-desc").map((t) => t.tag)).toEqual([4, 5]);
+    expect(sortTagEntries(bare, "recent-poll-desc").map((t) => t.tag)).toEqual([5, 4]);
   });
 
   it("does not mutate the input array", () => {

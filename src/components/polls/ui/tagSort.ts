@@ -81,12 +81,20 @@ export function sortTagEntries(tags: Tag[], key: TagSortKey): Tag[] {
         (a, b) => (a.poll_count ?? 0) - (b.poll_count ?? 0) || byName(a, b)
       );
     case "recent-poll-desc":
-      return list.sort((a, b) => timeDesc(a.last_poll_at, b.last_poll_at));
+      return list.sort(
+        (a, b) => timeDesc(a.last_poll_at, b.last_poll_at) || byName(a, b)
+      );
     case "recent-poll-asc":
-      return list.sort((a, b) => timeAsc(a.last_poll_at, b.last_poll_at));
+      return list.sort(
+        (a, b) => timeAsc(a.last_poll_at, b.last_poll_at) || byName(a, b)
+      );
     case "modified-desc":
-      return list.sort((a, b) => timeDesc(a.updated_at, b.updated_at));
+      return list.sort(
+        (a, b) => timeDesc(a.updated_at, b.updated_at) || byName(a, b)
+      );
     case "modified-asc":
-      return list.sort((a, b) => timeAsc(a.updated_at, b.updated_at));
+      return list.sort(
+        (a, b) => timeAsc(a.updated_at, b.updated_at) || byName(a, b)
+      );
   }
 }
