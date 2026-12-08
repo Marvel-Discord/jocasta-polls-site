@@ -10,15 +10,17 @@ import type { Poll, PollInfo } from "@/types/jocasta";
 
 vi.mock("@/contexts/TagContext", () => ({
   useTagContext: () => ({
-    tags: {},
-    tagsOrder: [],
-    pendingTags: [],
-    addPendingTag: vi.fn(),
-    updatePendingTag: vi.fn(),
-    clearPendingTags: vi.fn(),
+    tags: {
+      5: {
+        tag: 5,
+        name: "Best of 2026",
+        guild_id: BigInt("281648235557421056"),
+        channel_id: BigInt("1109032560471842826"),
+      },
+    },
+    tagsOrder: [5],
     createNewTag: vi.fn(),
     updateExistingTag: vi.fn(),
-    isSaving: false,
   }),
 }));
 vi.mock("@/utils/isMobile", () => ({ useIsMobile: () => false }));
@@ -36,6 +38,12 @@ globalThis.ResizeObserver =
     unobserve() {}
     disconnect() {}
   };
+
+// jsdom lacks the Pointer Capture API Radix Select uses on its trigger.
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.releasePointerCapture = () => {};
+Element.prototype.setPointerCapture = () => {};
+Element.prototype.scrollIntoView = () => {};
 
 const writeTextMock = vi.fn();
 
@@ -184,5 +192,27 @@ describe("PollCardHeader (editable, unpublished, no tag)", () => {
     );
     expect(screen.getByText("Select tag")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("renders the tag select with no separator and no (new) items", async () => {
+    render(
+      <Theme>
+        <PollCardHeader
+          poll={poll}
+          tag={undefined}
+          setTag={vi.fn()}
+          guild={guild}
+          editable
+        />
+      </Theme>
+    );
+    fireEvent.pointerDown(screen.getByRole("combobox"), {
+      button: 0,
+      ctrlKey: false,
+      pointerType: "mouse",
+    });
+    expect(await screen.findAllByRole("option")).toHaveLength(1);
+    expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+    expect(screen.queryByText("(new)")).not.toBeInTheDocument();
   });
 });

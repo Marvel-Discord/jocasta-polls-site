@@ -9,10 +9,6 @@ const logger = createLogger("TagContext");
 interface TagContextType {
   tags: Record<number, Tag>;
   tagsOrder: number[];
-  pendingTags: Partial<Tag>[];
-  addPendingTag: (tag: Partial<Tag>) => void;
-  updatePendingTag: (tagId: number, updatedTag: Partial<Tag>) => void;
-  clearPendingTags: () => void;
   createNewTag: (
     tagData: Omit<Tag, "tag">
   ) => Promise<{ success: boolean; tag?: Tag; message?: string }>;
@@ -20,19 +16,13 @@ interface TagContextType {
     tagId: number,
     changes: Partial<Omit<Tag, "tag">>
   ) => Promise<{ success: boolean; tag?: Tag; message?: string }>;
-  isSaving: boolean;
 }
 
 export const TagContext = createContext<TagContextType>({
   tags: {},
   tagsOrder: [],
-  pendingTags: [],
-  addPendingTag: () => {},
-  updatePendingTag: () => {},
-  clearPendingTags: () => {},
   createNewTag: async () => ({ success: false }),
   updateExistingTag: async () => ({ success: false }),
-  isSaving: false,
 });
 
 interface TagProviderProps {
@@ -42,28 +32,10 @@ interface TagProviderProps {
 export const TagProvider = ({ children }: TagProviderProps) => {
   const [tags, setTags] = useState<Record<number, Tag>>({});
   const [tagsOrder, setTagsOrder] = useState<number[]>([]);
-  const [pendingTags, setPendingTags] = useState<Partial<Tag>[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
-
-  const addPendingTag = (tag: Partial<Tag>) => {
-    setPendingTags((prev) => [...prev, tag]);
-  };
-
-  const updatePendingTag = (tagId: number, updatedTag: Partial<Tag>) => {
-    setPendingTags((prev) =>
-      prev.map((tag) => (tag.tag === tagId ? updatedTag : tag))
-    );
-  };
-
-  const clearPendingTags = () => {
-    setPendingTags([]);
-  };
 
   const createNewTag = async (
     tagData: Omit<Tag, "tag">
   ): Promise<{ success: boolean; tag?: Tag; message?: string }> => {
-    setIsSaving(true);
-
     try {
       const newTag = await createTag(tagData);
 
@@ -86,8 +58,6 @@ export const TagProvider = ({ children }: TagProviderProps) => {
         message:
           error instanceof Error ? error.message : "Failed to create tag",
       };
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -95,8 +65,6 @@ export const TagProvider = ({ children }: TagProviderProps) => {
     tagId: number,
     changes: Partial<Omit<Tag, "tag">>
   ): Promise<{ success: boolean; tag?: Tag; message?: string }> => {
-    setIsSaving(true);
-
     try {
       const updated = await updateTag(tagId, changes);
 
@@ -120,8 +88,6 @@ export const TagProvider = ({ children }: TagProviderProps) => {
         success: false,
         message: apiErrorMessage(error, "Failed to update tag"),
       };
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -150,13 +116,8 @@ export const TagProvider = ({ children }: TagProviderProps) => {
       value={{
         tags,
         tagsOrder,
-        pendingTags,
-        addPendingTag,
-        updatePendingTag,
-        clearPendingTags,
         createNewTag,
         updateExistingTag,
-        isSaving,
       }}
     >
       {children}

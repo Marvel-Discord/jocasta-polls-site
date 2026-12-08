@@ -15,7 +15,6 @@ import {
   StyledDialogDescription,
 } from "../forms/tagDialog";
 import type { TagFormData } from "../forms/tagDialog";
-import type { Tag } from "@/types/jocasta";
 import { TagPill } from "./tagPill";
 import {
   availableSortOptions,
@@ -56,7 +55,7 @@ interface TagsDialogProps {
 }
 
 export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
-  const { tags, tagsOrder, pendingTags } = useTagContext();
+  const { tags, tagsOrder } = useTagContext();
   const { getChannelName } = useChannels();
   const [view, setView] = useState<View>("list");
   const [selectedTag, setSelectedTag] = useState<TagFormData | null>(null);
@@ -86,7 +85,7 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
     setView("form");
   };
 
-  const handleTagCreated = (tag: Tag) => {
+  const handleTagCreated = () => {
     toast.success("Tag created");
   };
 
@@ -100,7 +99,7 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
     return name ? `#${name}` : "unknown channel";
   };
 
-  const total = pendingTags.length + tagsOrder.length;
+  const total = tagsOrder.length;
 
   const serverTags = useMemo(() => {
     const entries = tagsOrder
@@ -144,29 +143,6 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
                 No tags yet — create one to categorise polls.
               </Text>
             )}
-            {pendingTags.map((tag, index) => (
-              <TagRow
-                key={tag.tag ?? `pending-${index}`}
-                onClick={() => openForm(tag)}
-              >
-                <TagPill $tag={tag}>{tag.name ?? "(unnamed)"}</TagPill>
-                <ChannelName>{channelLabel(tag)}</ChannelName>
-                <Text size="1" color="gray">
-                  pending
-                </Text>
-                <EditIconButton
-                  variant="ghost"
-                  size="1"
-                  aria-label={`Edit tag ${tag.name ?? ""}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openForm(tag);
-                  }}
-                >
-                  <Edit size={14} />
-                </EditIconButton>
-              </TagRow>
-            ))}
             {serverTags.map((tag) => (
               <TagRow key={tag.tag} onClick={() => openForm(tag)}>
                 <TagPill $tag={tag}>{tag.name}</TagPill>

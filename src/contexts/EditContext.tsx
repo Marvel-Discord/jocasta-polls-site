@@ -13,7 +13,6 @@ import { EditState } from "@/types/states";
 import { emptyPoll, validatePolls, type ValidationResult } from "@/utils/polls";
 import { createPolls, updatePolls, deletePolls } from "@/api/polls/polls";
 import { apiErrorMessage } from "@/api/errors";
-import { useTagContext } from "@/contexts/TagContext";
 import { createLogger } from "@/utils/logger";
 
 const logger = createLogger("EditContext");
@@ -75,7 +74,6 @@ export function EditProvider({ children, polls }: EditProviderProps) {
   });
   const [isSaving, setIsSaving] = useState(false);
 
-  const { pendingTags, createNewTag, clearPendingTags } = useTagContext();
   const { triggerRefetch } = usePollRefetch();
 
   const validationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -195,69 +193,19 @@ export function EditProvider({ children, polls }: EditProviderProps) {
     success: boolean;
     message?: string;
   }> => {
-    if (editedPolls.length === 0 && pendingTags.length === 0) {
+    if (editedPolls.length === 0) {
       return { success: true, message: "No changes to save" };
     }
 
     setIsSaving(true);
 
     try {
-      // First, create any pending tags
-      const createdTags = [];
-      const tagIdMapping = new Map<number, number>(); // Maps negative ID to positive ID
-
-      for (const pendingTag of pendingTags) {
-        if (pendingTag.name && pendingTag.channel_id) {
-          // Build a complete tag object from the partial
-          const completeTagData = {
-            name: pendingTag.name,
-            guild_id: pendingTag.guild_id || BigInt(config.guildId),
-            channel_id: pendingTag.channel_id,
-            crosspost_channels: pendingTag.crosspost_channels || [],
-            crosspost_servers: pendingTag.crosspost_servers || [],
-            current_num: pendingTag.current_num || null,
-            colour: pendingTag.colour || null,
-            end_message: pendingTag.end_message || null,
-            end_message_role_ids: pendingTag.end_message_role_ids || [],
-            end_message_ping: pendingTag.end_message_ping || false,
-            end_message_self_assign:
-              pendingTag.end_message_self_assign || false,
-            end_message_replace: pendingTag.end_message_replace || false,
-            end_message_latest_ids: pendingTag.end_message_latest_ids || [],
-            persistent:
-              pendingTag.persistent !== undefined
-                ? pendingTag.persistent
-                : true,
-          };
-
-          const result = await createNewTag(completeTagData);
-          if (result.success && result.tag) {
-            createdTags.push(result.tag);
-            // Map the temporary negative ID to the real positive ID
-            if (pendingTag.tag && result.tag.tag) {
-              tagIdMapping.set(pendingTag.tag, result.tag.tag);
-            }
-          } else {
-            throw new Error(`Failed to create tag: ${result.message}`);
-          }
-        }
-      }
-
       // Separate polls by action type
       const pollsToCreate = editedPolls
         .filter((ep) => ep.state === EditState.CREATE)
         .map((ep) => {
           const { id, ...pollWithoutId } = ep.poll;
-
-          // Update tag ID if it was a newly created tag
-          const updatedTag = tagIdMapping.has(pollWithoutId.tag)
-            ? tagIdMapping.get(pollWithoutId.tag)!
-            : pollWithoutId.tag;
-
-          return {
-            ...pollWithoutId,
-            tag: updatedTag,
-          };
+          return pollWithoutId;
         });
 
       const pollsToUpdate = editedPolls
@@ -291,19 +239,11 @@ export function EditProvider({ children, polls }: EditProviderProps) {
 
       // Clear edited state after successful save
       setEditedPolls([]);
-      clearPendingTags();
 
       // Trigger refetch of polls
       triggerRefetch();
 
       const successMessage = [];
-      if (createdTags.length > 0) {
-        successMessage.push(
-          `${createdTags.length} tag${
-            createdTags.length > 1 ? "s" : ""
-          } created`
-        );
-      }
       if (editedPolls.length > 0) {
         successMessage.push("polls saved");
       }
@@ -324,7 +264,7 @@ export function EditProvider({ children, polls }: EditProviderProps) {
     } finally {
       setIsSaving(false);
     }
-  }, [editedPolls, pendingTags, createNewTag, clearPendingTags]);
+  }, [editedPolls]);
 
   // Reset edit state when disabled
   useEffect(() => {
@@ -353,11 +293,11 @@ export function EditProvider({ children, polls }: EditProviderProps) {
   }, []);
 
   // Computed values
-  const hasChanges = editedPolls.length > 0 || pendingTags.length > 0;
+  const hasChanges = editedPolls.length > 0;
   const canSave = validationResult.isValid;
 
   const changesSummary = useMemo(() => {
-    if (editedPolls.length === 0 && pendingTags.length === 0) return undefined;
+    if (editedPolls.length === 0) return undefined;
 
     const tallyPollsCreated = editedPolls.filter(
       (editedPoll) => editedPoll.state === EditState.CREATE
@@ -385,11 +325,10 @@ export function EditProvider({ children, polls }: EditProviderProps) {
       formatCount(tallyPollsCreated.length, "poll created", "polls created"),
       formatCount(tallyPollsUpdated.length, "poll updated", "polls updated"),
       formatCount(tallyPollsDeleted.length, "poll deleted", "polls deleted"),
-      formatCount(pendingTags.length, "tag created", "tags created"),
     ].filter(Boolean);
 
     return changes.join(", ");
-  }, [editedPolls, pendingTags]);
+  }, [editedPolls]);
 
   const value: EditContextType = {
     editModeEnabled,

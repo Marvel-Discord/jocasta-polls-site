@@ -4,7 +4,6 @@ import { TagsDialog } from "./tagsDialog";
 import { useEditContext } from "@/contexts/EditContext";
 import { useIsMobile } from "@/utils/isMobile";
 import { useState } from "react";
-import { useTagContext } from "@/contexts/TagContext";
 import styled from "styled-components";
 import type { Poll } from "@/types/jocasta";
 
@@ -94,13 +93,11 @@ export default function EditButton({
   validationErrors = new Map(),
 }: EditButtonProps) {
   const isMobile = useIsMobile();
-  const { clearPendingTags } = useTagContext();
   const { saveEditedPolls, isSaving } = useEditContext();
   const [tagsDialogOpen, setTagsDialogOpen] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   const handleDiscardChanges = () => {
-    clearPendingTags();
     setEditModeEnabled(false);
     setSaveMessage(null);
   };
@@ -112,7 +109,6 @@ export default function EditButton({
     setSaveMessage(result.message || null);
 
     if (result.success) {
-      clearPendingTags();
       setEditModeEnabled(false);
     }
 

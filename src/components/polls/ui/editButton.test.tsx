@@ -18,13 +18,8 @@ vi.mock("@/contexts/TagContext", () => ({
   useTagContext: () => ({
     tags: {},
     tagsOrder: [],
-    pendingTags: [{ tag: -1, name: "pending tag" }],
-    addPendingTag: vi.fn(),
-    updatePendingTag: vi.fn(),
-    clearPendingTags: vi.fn(),
     createNewTag: vi.fn(),
     updateExistingTag: vi.fn(),
-    isSaving: false,
   }),
 }));
 vi.mock("@/utils/isMobile", () => ({ useIsMobile: () => false }));
@@ -61,7 +56,6 @@ describe("EditButton panel (edit mode)", () => {
       screen.getByRole("button", { name: /view & edit tags/i })
     ).toBeInTheDocument();
     expect(screen.queryByText("Tags to create")).not.toBeInTheDocument();
-    expect(screen.queryByText("pending tag")).not.toBeInTheDocument();
   });
 
   it("opens the TagsDialog when View & edit tags is clicked", () => {

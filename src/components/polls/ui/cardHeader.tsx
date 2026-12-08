@@ -961,7 +961,7 @@ export function PollCardHeader({
         }/${poll.message_id}`
       : "";
 
-  const { tags, tagsOrder, pendingTags } = useTagContext();
+  const { tags, tagsOrder } = useTagContext();
 
   return (
     <Header align="center" justify="start" gap="3">
@@ -974,18 +974,7 @@ export function PollCardHeader({
             value={tag ? tag.tag.toString() : "Select tag"}
             onValueChange={(value) => {
               const tagId = Number(value);
-              // First check if it's a pending tag (negative ID)
-              if (tagId < 0) {
-                const pendingTag = pendingTags.find(
-                  (tag) => tag.tag === tagId
-                );
-                if (pendingTag) {
-                  setTag(pendingTag as Tag);
-                }
-              } else {
-                // It's an existing tag
-                setTag(tags[tagId]);
-              }
+              setTag(tags[tagId]);
             }}
           >
             <SelectTriggerPill $tag={tag}>
@@ -993,20 +982,6 @@ export function PollCardHeader({
               {poll.num && ` • #${poll.num}`}
             </SelectTriggerPill>
             <Select.Content>
-              {pendingTags.length > 0 && (
-                <>
-                  <Select.Separator />
-                  {pendingTags.map((pendingTag) => (
-                    <Select.Item
-                      key={pendingTag.tag}
-                      value={pendingTag.tag?.toString() || ""}
-                    >
-                      {pendingTag.name} (new)
-                    </Select.Item>
-                  ))}
-                </>
-              )}
-              <Select.Separator />
               {tagsOrder.map((tagId) => {
                 const tag = tags[tagId];
                 if (!tag) return null;
