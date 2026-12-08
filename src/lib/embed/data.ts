@@ -1,4 +1,4 @@
-import config from "@/app/config/config";
+import config, { pollsApiBaseUrl } from "@/app/config/config";
 import { mapSortOrderToApiParams } from "@/utils/polls";
 import { intToColorHex } from "@/utils";
 import type { SortOrder } from "@/types/states";
@@ -18,13 +18,8 @@ import {
   truncateUtf8,
 } from "@/lib/embed/text";
 
-const API_BASE = (
-  process.env.POLLS_API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL_POLLS
-)?.replace(/\/+$/, "");
-const PUBLIC_API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL_POLLS ??
-  "https://polls-api.marvelcord.com/api/v1"
-).replace(/\/+$/, "");
+const API_BASE = pollsApiBaseUrl({ preferInternal: true });
+const PUBLIC_API_BASE = pollsApiBaseUrl();
 const SITE_BASE = config.publicBaseUrl ?? "https://polls.marvelcord.com";
 const RED_ACCENT = 0xea2328;
 const FETCH_TIMEOUT_MS = 4000;
