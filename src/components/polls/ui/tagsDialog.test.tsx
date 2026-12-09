@@ -159,6 +159,35 @@ describe("TagsDialog", () => {
     expect(screen.getByText(/editing: "Best of 2026"/)).toBeInTheDocument();
   });
 
+  it("tag rows are buttons with accessible names and an inert pencil glyph", async () => {
+    renderTagsDialog();
+    const row = (await screen.findByText("Best of 2026")).closest("div");
+    expect(row).not.toBeNull();
+    expect(row).toHaveAttribute("role", "button");
+    expect(row).toHaveAttribute("aria-label", "Edit tag Best of 2026");
+    expect(row).toHaveAttribute("tabindex", "0");
+    expect(row?.querySelector("button")).toBeNull();
+    expect(row?.querySelector('[role="button"]')).toBeNull();
+  });
+
+  it("opens the form when Enter is pressed on a tag row", async () => {
+    renderTagsDialog();
+    const row = (await screen.findByText("Best of 2026")).closest("div");
+    expect(fireEvent.keyDown(row as HTMLElement, { key: "Enter" })).toBe(
+      false
+    );
+    expect(screen.getByTestId("tag-form-stub")).toBeInTheDocument();
+    expect(screen.getByText(/editing: "Best of 2026"/)).toBeInTheDocument();
+  });
+
+  it("opens the form when Space is pressed on a tag row", async () => {
+    renderTagsDialog();
+    const row = (await screen.findByText("Best of 2026")).closest("div");
+    fireEvent.keyDown(row as HTMLElement, { key: " " });
+    expect(screen.getByTestId("tag-form-stub")).toBeInTheDocument();
+    expect(screen.getByText(/editing: "Best of 2026"/)).toBeInTheDocument();
+  });
+
   it("opens the form in create mode from the footer button", async () => {
     renderTagsDialog();
     await screen.findByText("Best of 2026");

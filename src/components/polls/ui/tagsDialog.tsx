@@ -43,8 +43,11 @@ const ChannelName = styled(Text)`
   white-space: nowrap;
 `;
 
-const EditIconButton = styled(Button)`
-  margin-right: 6px;
+const PencilGlyph = styled.span`
+  align-items: center;
+  color: var(--gray-a11);
+  display: flex;
+  flex-shrink: 0;
 `;
 
 type View = "list" | "form";
@@ -150,7 +153,19 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
               </Text>
             )}
             {serverTags.map((tag) => (
-              <TagRow key={tag.tag} onClick={() => openForm(tag)}>
+              <TagRow
+                key={tag.tag}
+                role="button"
+                tabIndex={0}
+                aria-label={`Edit tag ${tag.name}`}
+                onClick={() => openForm(tag)}
+                onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    openForm(tag);
+                  }
+                }}
+              >
                 <TagPill $tag={tag}>{tag.name}</TagPill>
                 <ChannelName>{channelLabel(tag)}</ChannelName>
                 {tag.poll_count !== undefined && (
@@ -159,17 +174,9 @@ export function TagsDialog({ open, onOpenChange }: TagsDialogProps) {
                     {tag.poll_count === 1 ? "poll" : "polls"})
                   </Text>
                 )}
-                <EditIconButton
-                  variant="ghost"
-                  size="1"
-                  aria-label={`Edit tag ${tag.name}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openForm(tag);
-                  }}
-                >
-                  <Edit size={14} />
-                </EditIconButton>
+                <PencilGlyph>
+                  <Edit size={14} aria-hidden="true" />
+                </PencilGlyph>
               </TagRow>
             ))}
             <Flex justify="end" mt="4">
