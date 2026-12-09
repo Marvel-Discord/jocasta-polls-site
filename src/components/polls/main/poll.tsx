@@ -19,6 +19,7 @@ import {
   MarkdownDescription,
 } from "../ui";
 import { useAuthContext } from "@/contexts/AuthProvider";
+import { useTagContext } from "@/contexts/TagContext";
 import { useIsMobile } from "@/utils/isMobile";
 import {
   cleanUrlSafeString,
@@ -244,7 +245,9 @@ export function PollCard({
   );
   const [imageUrl, setImageUrl] = useState(poll.image || "");
   const [imageError, setImageError] = useState(false);
-  const [currentTag, setCurrentTag] = useState(tag);
+  const [currentTagId, setCurrentTagId] = useState<number>(() =>
+    Number(tag?.tag ?? 0)
+  );
   const [threadQuestion, setThreadQuestion] = useState(
     poll.thread_question || ""
   );
@@ -253,6 +256,13 @@ export function PollCard({
       ? poll.show_voting
       : (userVote !== undefined || !user) && poll.show_voting
   );
+
+  // The selected tag is stored as an id and derived from TagContext so the
+  // header pill and outline colour track edits made in the tags modal
+  // (updateExistingTag) live, instead of showing a selection-time snapshot
+  // until the tag is re-selected.
+  const { tags } = useTagContext();
+  const currentTag = tags[currentTagId] ?? null;
 
   const filteredDescription = filterDescriptionWithRegex(poll.description);
 
@@ -278,7 +288,7 @@ export function PollCard({
         extractDescriptionWithRegex(poll.description) || ""
       );
       setImageUrl(poll.image || "");
-      setCurrentTag(tag);
+      setCurrentTagId(Number(tag?.tag ?? 0));
       setThreadQuestion(poll.thread_question || "");
       setWillDelete(false);
       // A manager's view-mode reveal must not leak into the editor: drop the
@@ -351,7 +361,7 @@ export function PollCard({
 
   const handleTagChange = useCallback(
     (newTag: Tag | undefined) => {
-      setCurrentTag(newTag);
+      setCurrentTagId(newTag?.tag ?? 0);
       setField("tag", newTag?.tag ?? 0);
     },
     [setField]

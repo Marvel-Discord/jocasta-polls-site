@@ -4,18 +4,29 @@ import { useTagContext } from "@/contexts/TagContext";
 import { intToColorHex } from "@/utils";
 import config from "@/app/config/config";
 
-// Extended type for form data (includes pending tag fields)
+// Form-state shape: partial server tag fields for edit/create form state
 export type TagFormData = Partial<Tag>;
 
 interface UseTagFormProps {
   editingTag?: TagFormData | null;
-  onTagCreated: (tag: TagFormData) => void;
+  onTagCreated: (tag: Tag) => void;
+  onTagUpdated?: (tag: Tag) => void;
+  onUpdateExistingTag?: (
+    tagId: number,
+    changes: Partial<Omit<Tag, "tag">>
+  ) => Promise<{ success: boolean; tag?: Tag; message?: string }>;
+  onCreateNewTag: (
+    tagData: Omit<Tag, "tag">
+  ) => Promise<{ success: boolean; tag?: Tag; message?: string }>;
   onOpenChange: (open: boolean) => void;
 }
 
 export function useTagForm({
   editingTag,
   onTagCreated,
+  onTagUpdated,
+  onUpdateExistingTag,
+  onCreateNewTag,
   onOpenChange,
 }: UseTagFormProps) {
   const [tagName, setTagName] = useState("");
@@ -27,9 +38,16 @@ export function useTagForm({
   const [endMessagePing, setEndMessagePing] = useState(false);
   const [endMessageSelfAssign, setEndMessageSelfAssign] = useState(false);
   const [persistent, setPersistent] = useState(true);
+  const [endMessageReplace, setEndMessageReplace] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { tags } = useTagContext();
   const isEditing = editingTag !== null;
+  const isExistingTag =
+    editingTag != null &&
+    typeof editingTag.tag === "number" &&
+    editingTag.tag > 0;
 
   // Memoized helpers for existing data
   const existingChannels = useMemo(() => {
@@ -67,6 +85,18 @@ export function useTagForm({
     return messageCounts;
   }, [tags]);
 
+  // Effect to disable role-related options when no roles are selected.
+  // Runs before the editingTag load effect so a tag mounted with roles keeps
+  // its end_message_ping/end_message_self_assign values (the load's setters
+  // land after this effect's initial empty-list pass).
+  useEffect(() => {
+    if (endMessageRoleIds.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing, copied from marvel-discord-site
+      setEndMessagePing(false);
+      setEndMessageSelfAssign(false);
+    }
+  }, [endMessageRoleIds]);
+
   // Reset form when editingTag changes
   useEffect(() => {
     if (editingTag) {
@@ -82,20 +112,12 @@ export function useTagForm({
       setEndMessagePing(editingTag.end_message_ping || false);
       setEndMessageSelfAssign(editingTag.end_message_self_assign || false);
       setPersistent(editingTag.persistent ?? true);
+      setEndMessageReplace(editingTag.end_message_replace ?? false);
     } else {
       // eslint-disable-next-line react-hooks/immutability -- pre-existing, copied from marvel-discord-site
       resetForm();
     }
   }, [editingTag]);
-
-  // Effect to disable role-related options when no roles are selected
-  useEffect(() => {
-    if (endMessageRoleIds.length === 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing, copied from marvel-discord-site
-      setEndMessagePing(false);
-      setEndMessageSelfAssign(false);
-    }
-  }, [endMessageRoleIds]);
 
   const resetForm = () => {
     setTagName("");
@@ -107,9 +129,15 @@ export function useTagForm({
     setEndMessagePing(false);
     setEndMessageSelfAssign(false);
     setPersistent(true);
+    setEndMessageReplace(false);
+    setSubmitError(null);
   };
 
   const handleSubmit = async () => {
+    // Re-entry guard: the dialog's Enter keydown handler bypasses the
+    // disabled submit button, so both entry paths must stop here while
+    // a submit is already in flight.
+    if (isSubmitting) return;
     if (!tagName.trim() || !discordChannel.trim()) return;
 
     // Helper function to convert hex color to number
@@ -126,40 +154,79 @@ export function useTagForm({
         .map((id) => BigInt(id.trim()));
     };
 
-    const tag: TagFormData = isEditing
-      ? {
-          ...editingTag,
-          name: tagName.trim(),
-          channel_id: discordChannel ? BigInt(discordChannel) : BigInt(0),
-          current_num: currentNum,
-          colour: colorToNumber(colour),
-          end_message: endMessage || null,
-          end_message_role_ids: roleIdsToBigInt(endMessageRoleIds),
-          end_message_ping: endMessagePing,
-          end_message_self_assign: endMessageSelfAssign,
-          persistent: persistent,
+    if (isExistingTag && editingTag && onUpdateExistingTag) {
+      // POST /tags/update is zod .strict(): never send current_num or
+      // guild_id (both are 400s).
+      const changes: Partial<Omit<Tag, "tag">> = {
+        name: tagName.trim(),
+        channel_id: discordChannel ? BigInt(discordChannel) : BigInt(0),
+        colour: colorToNumber(colour),
+        end_message: endMessage || null,
+        end_message_role_ids: roleIdsToBigInt(endMessageRoleIds),
+        end_message_ping: endMessagePing,
+        end_message_self_assign: endMessageSelfAssign,
+        end_message_replace: endMessageReplace,
+        persistent: persistent,
+      };
+      setIsSubmitting(true);
+      setSubmitError(null);
+      try {
+        const result = await onUpdateExistingTag(
+          editingTag.tag as number,
+          changes
+        );
+        if (result.success && result.tag) {
+          onTagUpdated?.(result.tag);
+          onOpenChange(false);
+          resetForm();
+        } else {
+          setSubmitError(result.message || "Failed to update tag");
         }
-      : {
-          tag: -Date.now(), // negative ID to indicate it's pending
-          name: tagName.trim(),
-          channel_id: discordChannel ? BigInt(discordChannel) : BigInt(0),
-          colour: colorToNumber(colour),
-          current_num: currentNum,
-          end_message: endMessage || null,
-          end_message_role_ids: roleIdsToBigInt(endMessageRoleIds),
-          end_message_ping: endMessagePing,
-          end_message_self_assign: endMessageSelfAssign,
-          end_message_replace: false, // Default value
-          persistent: persistent,
-          guild_id: BigInt(config.guildId), // Default Marvel Discord guild ID
-          crosspost_channels: [],
-          crosspost_servers: [],
-          end_message_latest_ids: [],
-        };
+      } catch (error) {
+        setSubmitError(
+          error instanceof Error ? error.message : "Failed to update tag"
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
 
-    onTagCreated(tag);
-    onOpenChange(false);
-    resetForm();
+    // Create: POST immediately; the server tag lands in TagContext state.
+    const tagData: Omit<Tag, "tag"> = {
+      name: tagName.trim(),
+      guild_id: BigInt(config.guildId),
+      channel_id: discordChannel ? BigInt(discordChannel) : BigInt(0),
+      crosspost_channels: [],
+      crosspost_servers: [],
+      current_num: currentNum,
+      colour: colorToNumber(colour),
+      end_message: endMessage || null,
+      end_message_role_ids: roleIdsToBigInt(endMessageRoleIds),
+      end_message_ping: endMessagePing,
+      end_message_self_assign: endMessageSelfAssign,
+      end_message_replace: endMessageReplace,
+      end_message_latest_ids: [],
+      persistent: persistent,
+    };
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      const result = await onCreateNewTag(tagData);
+      if (result.success && result.tag) {
+        onTagCreated(result.tag);
+        onOpenChange(false);
+        resetForm();
+      } else {
+        setSubmitError(result.message || "Failed to create tag");
+      }
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : "Failed to create tag"
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleCancel = () => {
@@ -189,13 +256,20 @@ export function useTagForm({
     setEndMessageSelfAssign,
     persistent,
     setPersistent,
+    endMessageReplace,
+    setEndMessageReplace,
 
     // Computed values
     isEditing,
+    isExistingTag,
     canSubmit,
     existingChannels,
     existingRoles,
     existingEndMessages,
+
+    // Form status
+    submitError,
+    isSubmitting,
 
     // Actions
     handleSubmit,

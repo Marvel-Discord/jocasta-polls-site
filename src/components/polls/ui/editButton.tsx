@@ -1,13 +1,11 @@
 import { Button, Card, Flex, Text } from "@radix-ui/themes";
-import { PencilIcon, Tag, TriangleAlert, Edit } from "lucide-react";
-import { TagDialog } from "../forms/tagDialog";
+import { PencilIcon, Tags, TriangleAlert } from "lucide-react";
+import { TagsDialog } from "./tagsDialog";
 import { useEditContext } from "@/contexts/EditContext";
 import { useIsMobile } from "@/utils/isMobile";
 import { useState } from "react";
-import { useTagContext } from "@/contexts/TagContext";
 import styled from "styled-components";
 import type { Poll } from "@/types/jocasta";
-import type { Tag as TagType } from "@/types/jocasta";
 
 const CardStyle = styled(Card)`
   width: fit-content;
@@ -26,8 +24,6 @@ const StyledHeader = styled.h1`
   gap: 0.3rem;
   font-size: var(--font-size-4);
 `;
-
-const TagHeader = styled(StyledHeader)``;
 
 const ErrorHeader = styled(StyledHeader)`
   color: var(--red-11);
@@ -97,18 +93,11 @@ export default function EditButton({
   validationErrors = new Map(),
 }: EditButtonProps) {
   const isMobile = useIsMobile();
-  const {
-    pendingTags: newTags,
-    updatePendingTag,
-    clearPendingTags,
-  } = useTagContext();
   const { saveEditedPolls, isSaving } = useEditContext();
-  const [editingTag, setEditingTag] = useState<Partial<TagType> | null>(null);
-  const [tagDialogOpen, setTagDialogOpen] = useState(false);
+  const [tagsDialogOpen, setTagsDialogOpen] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   const handleDiscardChanges = () => {
-    clearPendingTags();
     setEditModeEnabled(false);
     setSaveMessage(null);
   };
@@ -120,7 +109,6 @@ export default function EditButton({
     setSaveMessage(result.message || null);
 
     if (result.success) {
-      clearPendingTags();
       setEditModeEnabled(false);
     }
 
@@ -144,31 +132,15 @@ export default function EditButton({
 
   return (
     <Flex align={"end"} gap="1" direction="column">
-      {newTags.length > 0 && (
-        <CardStyle>
-          <Flex direction="column" gap="1">
-            <TagHeader>
-              <Tag size={18} />
-              Tags to create
-            </TagHeader>
-            {newTags.map((tag) => (
-              <Flex key={tag.tag} align="center" gap="2">
-                <Button
-                  variant="ghost"
-                  size="1"
-                  onClick={() => {
-                    setEditingTag(tag);
-                    setTagDialogOpen(true);
-                  }}
-                >
-                  <Edit size={14} />
-                </Button>
-                <StyledText>{tag.name}</StyledText>
-              </Flex>
-            ))}
-          </Flex>
-        </CardStyle>
-      )}
+      <Button
+        variant="surface"
+        size="2"
+        aria-label="View & edit tags"
+        onClick={() => setTagsDialogOpen(true)}
+      >
+        <Tags size={20} />
+        View & edit tags
+      </Button>
       {validationErrors.size > 0 && (
         <CardStyle>
           <Flex direction="column" gap="1">
@@ -252,17 +224,7 @@ export default function EditButton({
           )}
         </CardStyle>
       )}
-      <TagDialog
-        open={tagDialogOpen}
-        onOpenChange={setTagDialogOpen}
-        onTagCreated={(updatedTag) => {
-          if (editingTag && editingTag.tag !== undefined) {
-            updatePendingTag(editingTag.tag, updatedTag);
-          }
-          setEditingTag(null);
-        }}
-        editingTag={editingTag}
-      />
+      <TagsDialog open={tagsDialogOpen} onOpenChange={setTagsDialogOpen} />
     </Flex>
   );
 }

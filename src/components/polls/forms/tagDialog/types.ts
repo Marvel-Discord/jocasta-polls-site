@@ -43,9 +43,11 @@ export interface RoleOptionsProps {
   endMessageRoleIds: string[];
   endMessagePing: boolean;
   endMessageSelfAssign: boolean;
+  endMessageReplace: boolean;
   persistent: boolean;
   onEndMessagePingChange: (checked: boolean) => void;
   onEndMessageSelfAssignChange: (checked: boolean) => void;
+  onEndMessageReplaceChange: (checked: boolean) => void;
   onPersistentChange: (checked: boolean) => void;
 }
 

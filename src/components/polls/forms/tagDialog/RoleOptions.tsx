@@ -5,9 +5,11 @@ interface TagOptionsProps {
   endMessageRoleIds: string[];
   endMessagePing: boolean;
   endMessageSelfAssign: boolean;
+  endMessageReplace: boolean;
   persistent: boolean;
   onEndMessagePingChange: (checked: boolean) => void;
   onEndMessageSelfAssignChange: (checked: boolean) => void;
+  onEndMessageReplaceChange: (checked: boolean) => void;
   onPersistentChange: (checked: boolean) => void;
 }
 
@@ -15,9 +17,11 @@ export function TagOptions({
   endMessageRoleIds,
   endMessagePing,
   endMessageSelfAssign,
+  endMessageReplace,
   persistent,
   onEndMessagePingChange,
   onEndMessageSelfAssignChange,
+  onEndMessageReplaceChange,
   onPersistentChange,
 }: TagOptionsProps) {
   const hasRoles = endMessageRoleIds.length > 0;
@@ -48,12 +52,20 @@ export function TagOptions({
 
       <TagOptionLabel>
         <StyledCheckbox
+          checked={endMessageReplace}
+          onCheckedChange={(checked) =>
+            onEndMessageReplaceChange(checked as boolean)
+          }
+        />
+        <Text size="2">Delete previous end messages when a new one is sent</Text>
+      </TagOptionLabel>
+
+      <TagOptionLabel>
+        <StyledCheckbox
           checked={persistent}
           onCheckedChange={(checked) => onPersistentChange(checked as boolean)}
         />
-        <Text size="2">
-          Share end-message sending/deletion with other tags in the same channel
-        </Text>
+        <Text size="2">Polls in this tag never end (always counted as live)</Text>
       </TagOptionLabel>
     </TagOptionsContainer>
   );

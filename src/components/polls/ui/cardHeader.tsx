@@ -8,8 +8,6 @@ import {
 } from "@/utils";
 import type { Poll, PollInfo, Tag } from "@/types/jocasta";
 
-// Extended interface for form data (includes pending tag fields)
-type TagFormData = Partial<Tag>;
 import {
   Button,
   Dialog,
@@ -59,28 +57,11 @@ import { pollAppUrl } from "@/lib/embed/payload";
 import { useIsMobile } from "@/utils/isMobile";
 import { useTagContext } from "@/contexts/TagContext";
 import DatePickerComponent from "../forms/datePicker";
-import { TagDialog } from "../forms/tagDialog";
+import { Pill, TagPill } from "./tagPill";
 
 const Header = styled(Flex)`
   flex-wrap: wrap;
   width: 100%;
-`;
-
-const Pill = styled(Text).attrs({ size: "1", trim: "both" })`
-  border-radius: 100rem;
-  font-weight: 500;
-  padding-block: 0.3rem;
-  padding-inline: 0.5rem;
-`;
-
-const TagPill = styled(Pill)<{ $tag?: Tag }>`
-  ${({ $tag }) => {
-    const { backgroundColor, textColor } = getTagColors($tag);
-    return `
-      background-color: ${backgroundColor ?? "var(--red-9)"};
-      color: ${textColor ?? "#fff"};
-    `;
-  }}
 `;
 
 const SelectTriggerPill = styled(Select.Trigger).attrs({
@@ -965,7 +946,6 @@ export function PollCardHeader({
   const totalVotes = poll.total_votes;
   const dateTime = poll.start_time ? new Date(poll.start_time) : null;
   const endDateTime = poll.end_time ? new Date(poll.end_time) : null;
-  const [createTagDialogOpen, setCreateTagDialogOpen] = useState(false);
   const isNew = dateTime
     ? // eslint-disable-next-line react-hooks/purity -- pre-existing, copied from marvel-discord-site
       dateTime.getTime() > Date.now() - 1000 * 60 * 60 * 24 * 2
@@ -977,14 +957,7 @@ export function PollCardHeader({
         }/${poll.message_id}`
       : "";
 
-  const { tags, tagsOrder, pendingTags, addPendingTag } = useTagContext();
-
-  const handleTagCreated = (newTag: TagFormData) => {
-    // Add to global pending tags via context
-    addPendingTag(newTag);
-    // Set as the current tag (cast to Tag for compatibility)
-    setTag?.(newTag as Tag);
-  };
+  const { tags, tagsOrder } = useTagContext();
 
   return (
     <Header align="center" justify="start" gap="3">
@@ -996,23 +969,8 @@ export function PollCardHeader({
             size="1"
             value={tag ? tag.tag.toString() : "Select tag"}
             onValueChange={(value) => {
-              if (value === "new") {
-                setCreateTagDialogOpen(true);
-              } else {
-                const tagId = Number(value);
-                // First check if it's a pending tag (negative ID)
-                if (tagId < 0) {
-                  const pendingTag = pendingTags.find(
-                    (tag) => tag.tag === tagId
-                  );
-                  if (pendingTag) {
-                    setTag(pendingTag as Tag);
-                  }
-                } else {
-                  // It's an existing tag
-                  setTag(tags[tagId]);
-                }
-              }
+              const tagId = Number(value);
+              setTag(tags[tagId]);
             }}
           >
             <SelectTriggerPill $tag={tag}>
@@ -1020,21 +978,6 @@ export function PollCardHeader({
               {poll.num && ` • #${poll.num}`}
             </SelectTriggerPill>
             <Select.Content>
-              <Select.Item value="new">Create new tag</Select.Item>
-              {pendingTags.length > 0 && (
-                <>
-                  <Select.Separator />
-                  {pendingTags.map((pendingTag) => (
-                    <Select.Item
-                      key={pendingTag.tag}
-                      value={pendingTag.tag?.toString() || ""}
-                    >
-                      {pendingTag.name} (new)
-                    </Select.Item>
-                  ))}
-                </>
-              )}
-              <Select.Separator />
               {tagsOrder.map((tagId) => {
                 const tag = tags[tagId];
                 if (!tag) return null;
@@ -1046,11 +989,6 @@ export function PollCardHeader({
               })}
             </Select.Content>
           </Select.Root>
-          <TagDialog
-            open={createTagDialogOpen}
-            onOpenChange={setCreateTagDialogOpen}
-            onTagCreated={handleTagCreated}
-          />
         </>
       ) : (
         <TagPill $tag={tag}>

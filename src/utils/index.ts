@@ -68,7 +68,7 @@ export function getContrastColorFromInt(color: number): string {
   return brightness > 128 ? "#000000" : "#ffffff";
 }
 
-export function getTagColors(tag?: Tag) {
+export function getTagColors(tag?: Partial<Tag>) {
   if (!tag) {
     return { backgroundColor: undefined, textColor: undefined };
   }

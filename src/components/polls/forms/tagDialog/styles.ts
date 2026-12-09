@@ -28,7 +28,7 @@ export const StyledDialogDescription = styled(Dialog.Description)`
 export const FormContainer = styled(Flex).attrs({
   gap: "4",
   direction: "column",
-  mt: "4",
+  mt: "2",
 })``;
 
 export const FieldContainer = styled(Flex).attrs({
@@ -104,10 +104,17 @@ export const StyledCheckbox = styled(Checkbox)``;
 export const ActionButtonsContainer = styled(Flex).attrs({
   gap: "3",
   mt: "6",
-  justify: "end",
-})``;
+})<{ $hasBack?: boolean }>`
+  justify-content: ${({ $hasBack }) =>
+    $hasBack ? "space-between" : "flex-end"};
+`;
 
 export const CancelButton = styled(Button).attrs({
+  variant: "soft",
+  color: "gray",
+})``;
+
+export const BackButton = styled(Button).attrs({
   variant: "soft",
   color: "gray",
 })``;

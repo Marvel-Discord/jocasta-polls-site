@@ -1,4 +1,5 @@
-import { getTags, createTag } from "@/api/polls/tags";
+import { getTags, createTag, updateTag } from "@/api/polls/tags";
+import { apiErrorMessage } from "@/api/errors";
 import type { Tag } from "@/types/jocasta";
 import { createContext, useContext, useEffect, useState } from "react";
 import { createLogger } from "@/utils/logger";
@@ -8,25 +9,20 @@ const logger = createLogger("TagContext");
 interface TagContextType {
   tags: Record<number, Tag>;
   tagsOrder: number[];
-  pendingTags: Partial<Tag>[];
-  addPendingTag: (tag: Partial<Tag>) => void;
-  updatePendingTag: (tagId: number, updatedTag: Partial<Tag>) => void;
-  clearPendingTags: () => void;
   createNewTag: (
     tagData: Omit<Tag, "tag">
   ) => Promise<{ success: boolean; tag?: Tag; message?: string }>;
-  isSaving: boolean;
+  updateExistingTag: (
+    tagId: number,
+    changes: Partial<Omit<Tag, "tag">>
+  ) => Promise<{ success: boolean; tag?: Tag; message?: string }>;
 }
 
 export const TagContext = createContext<TagContextType>({
   tags: {},
   tagsOrder: [],
-  pendingTags: [],
-  addPendingTag: () => {},
-  updatePendingTag: () => {},
-  clearPendingTags: () => {},
   createNewTag: async () => ({ success: false }),
-  isSaving: false,
+  updateExistingTag: async () => ({ success: false }),
 });
 
 interface TagProviderProps {
@@ -36,28 +32,10 @@ interface TagProviderProps {
 export const TagProvider = ({ children }: TagProviderProps) => {
   const [tags, setTags] = useState<Record<number, Tag>>({});
   const [tagsOrder, setTagsOrder] = useState<number[]>([]);
-  const [pendingTags, setPendingTags] = useState<Partial<Tag>[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
-
-  const addPendingTag = (tag: Partial<Tag>) => {
-    setPendingTags((prev) => [...prev, tag]);
-  };
-
-  const updatePendingTag = (tagId: number, updatedTag: Partial<Tag>) => {
-    setPendingTags((prev) =>
-      prev.map((tag) => (tag.tag === tagId ? updatedTag : tag))
-    );
-  };
-
-  const clearPendingTags = () => {
-    setPendingTags([]);
-  };
 
   const createNewTag = async (
     tagData: Omit<Tag, "tag">
   ): Promise<{ success: boolean; tag?: Tag; message?: string }> => {
-    setIsSaving(true);
-
     try {
       const newTag = await createTag(tagData);
 
@@ -80,8 +58,36 @@ export const TagProvider = ({ children }: TagProviderProps) => {
         message:
           error instanceof Error ? error.message : "Failed to create tag",
       };
-    } finally {
-      setIsSaving(false);
+    }
+  };
+
+  const updateExistingTag = async (
+    tagId: number,
+    changes: Partial<Omit<Tag, "tag">>
+  ): Promise<{ success: boolean; tag?: Tag; message?: string }> => {
+    try {
+      const updated = await updateTag(tagId, changes);
+
+      // Merge the server's view into local state
+      setTags((prev) => ({
+        ...prev,
+        [updated.tag]: updated,
+      }));
+      setTagsOrder((prev) =>
+        prev.includes(updated.tag) ? prev : [...prev, updated.tag]
+      );
+
+      return {
+        success: true,
+        tag: updated,
+        message: "Tag updated successfully!",
+      };
+    } catch (error) {
+      logger.error("Failed to update tag:", error);
+      return {
+        success: false,
+        message: apiErrorMessage(error, "Failed to update tag"),
+      };
     }
   };
 
@@ -110,12 +116,8 @@ export const TagProvider = ({ children }: TagProviderProps) => {
       value={{
         tags,
         tagsOrder,
-        pendingTags,
-        addPendingTag,
-        updatePendingTag,
-        clearPendingTags,
         createNewTag,
-        isSaving,
+        updateExistingTag,
       }}
     >
       {children}
