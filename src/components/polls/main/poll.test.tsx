@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { Theme } from "@radix-ui/themes";
-import type { Poll, DiscordUserProfile, PollInfo } from "@/types/jocasta";
+import type { Poll, DiscordUserProfile, PollInfo, Tag } from "@/types/jocasta";
 import { PollCard } from "@/components/polls/main/poll";
+import { TagProvider, useTagContext } from "@/contexts/TagContext";
+import { EditState } from "@/types/states";
 
 const { authState, getPollVotesMock } = vi.hoisted(() => ({
   authState: { user: null as import("@/types/jocasta").DiscordUserProfile | null },
@@ -18,6 +20,14 @@ vi.mock("@/api/polls/votes", () => ({
   postVote: vi.fn(),
   getUserVotes: vi.fn(),
 }));
+
+vi.mock("@/api/polls/tags", () => ({
+  getTags: vi.fn(),
+  createTag: vi.fn(),
+  updateTag: vi.fn(),
+}));
+
+import { createTag, getTags, updateTag } from "@/api/polls/tags";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -41,6 +51,13 @@ globalThis.ResizeObserver =
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver);
+
+// jsdom lacks the Pointer Capture API Radix Select uses, plus scrollIntoView
+// for its content positioning.
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.releasePointerCapture = () => {};
+Element.prototype.setPointerCapture = () => {};
+Element.prototype.scrollIntoView = () => {};
 
 const manager: DiscordUserProfile = {
   id: "111",
@@ -241,5 +258,219 @@ describe("PollCard show voting discard", () => {
     fireEvent.click(showVotesButton);
     expect(getPollVotesMock).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /hide votes/i })).toBeEnabled();
+  });
+});
+
+// --- feat/tag-editing: header pill derives the tag from TagContext by id ---
+
+function makeTag(id: number, name: string, colour: number | null): Tag {
+  return {
+    tag: id,
+    name,
+    guild_id: BigInt(1),
+    channel_id: BigInt(2),
+    crosspost_channels: [],
+    crosspost_servers: [],
+    current_num: null,
+    colour,
+    end_message: null,
+    end_message_latest_ids: [],
+    end_message_replace: false,
+    end_message_role_ids: [],
+    end_message_ping: false,
+    end_message_self_assign: false,
+    persistent: true,
+  };
+}
+
+const tagFive = makeTag(5, "Best of 2026", 0x003366);
+const tagSeven = makeTag(7, "Wakanda Forever", 0x003366);
+
+type TagCtx = ReturnType<typeof useTagContext>;
+
+let tagCtx: TagCtx | undefined;
+
+function TagContextProbe({ onContext }: { onContext: (ctx: TagCtx) => void }) {
+  onContext(useTagContext());
+  return null;
+}
+
+const captureTagContext = (ctx: TagCtx) => {
+  tagCtx = ctx;
+};
+
+describe("PollCard edit-mode tag live updates", () => {
+  beforeEach(() => {
+    vi.mocked(getTags).mockReset();
+    vi.mocked(updateTag).mockReset();
+    vi.mocked(createTag).mockReset();
+    getPollVotesMock.mockReset();
+    tagCtx = undefined;
+  });
+
+  it("renaming the selected tag updates the header pill without re-selecting (edit propagation)", async () => {
+    authState.user = null;
+    vi.mocked(getTags).mockResolvedValue([tagFive, tagSeven]);
+    vi.mocked(updateTag).mockResolvedValue({
+      ...tagSeven,
+      name: "Wakanda Forever 2",
+      colour: 0x336600,
+    });
+    const updatePoll = vi.fn();
+
+    const poll = basePoll({ published: false, tag: 0 });
+
+    const { rerender } = render(
+      <Theme>
+        <TagProvider>
+          <TagContextProbe onContext={captureTagContext} />
+          <PollCard poll={poll} guild={guild} updatePoll={updatePoll} />
+        </TagProvider>
+      </Theme>
+    );
+
+    // The same mounted card (same poll id) flips to edit mode at runtime,
+    // like PollList's editable={isPollEditable(poll)} does.
+    rerender(
+      <Theme>
+        <TagProvider>
+          <TagContextProbe onContext={captureTagContext} />
+          <PollCard poll={poll} guild={guild} editable updatePoll={updatePoll} />
+        </TagProvider>
+      </Theme>
+    );
+
+    // Select tag 7 via the header Select.
+    const trigger = screen.getByRole("combobox");
+    fireEvent.pointerDown(trigger, {
+      button: 0,
+      ctrlKey: false,
+      pointerType: "mouse",
+    });
+    fireEvent.click(
+      await screen.findByRole("option", { name: "Wakanda Forever" })
+    );
+
+    // The draft receives the tag id (setField("tag", id) is unaffected).
+    await waitFor(() =>
+      expect(updatePoll).toHaveBeenLastCalledWith(
+        expect.objectContaining({ tag: 7 }),
+        EditState.UPDATE
+      )
+    );
+    expect(screen.getByRole("combobox")).toHaveTextContent("Wakanda Forever");
+
+    // Rename the selected tag through the context — what the tags modal does.
+    const bgBefore = window.getComputedStyle(trigger).backgroundColor;
+    await act(async () => {
+      const result = await tagCtx!.updateExistingTag(7, {
+        name: "Wakanda Forever 2",
+        colour: 0x336600,
+      });
+      expect(result.success).toBe(true);
+    });
+
+    // The header pill shows the NEW name WITHOUT re-selecting.
+    expect(screen.getByRole("combobox")).toHaveTextContent("Wakanda Forever 2");
+    expect(screen.queryByText("Wakanda Forever")).not.toBeInTheDocument();
+
+    // Secondary staleness: the pill colour tracks the updated tag.
+    const bgAfter = window.getComputedStyle(trigger).backgroundColor;
+    expect(bgAfter).not.toBe(bgBefore);
+    expect(bgAfter).toBe("rgb(51, 102, 0)");
+  });
+
+  it("renaming the tag updates the static pill on a published poll in edit mode", async () => {
+    authState.user = null;
+    vi.mocked(getTags).mockResolvedValue([tagFive, tagSeven]);
+    vi.mocked(updateTag).mockResolvedValue({
+      ...tagFive,
+      name: "Best of 2026 Q2",
+    });
+
+    const poll = basePoll({ published: true, tag: 5 });
+
+    const { rerender } = render(
+      <Theme>
+        <TagProvider>
+          <TagContextProbe onContext={captureTagContext} />
+          <PollCard poll={poll} guild={guild} tag={tagFive} />
+        </TagProvider>
+      </Theme>
+    );
+
+    // PollList only renders cards once the provider's tags have loaded (the
+    // tag prop itself comes from that context), so wait for the fetch before
+    // entering edit mode.
+    await waitFor(() => expect(Object.keys(tagCtx!.tags)).toHaveLength(2));
+
+    rerender(
+      <Theme>
+        <TagProvider>
+          <TagContextProbe onContext={captureTagContext} />
+          <PollCard poll={poll} guild={guild} tag={tagFive} editable />
+        </TagProvider>
+      </Theme>
+    );
+
+    expect(screen.getByText("Best of 2026")).toBeInTheDocument();
+
+    await act(async () => {
+      const result = await tagCtx!.updateExistingTag(5, {
+        name: "Best of 2026 Q2",
+      });
+      expect(result.success).toBe(true);
+    });
+
+    expect(screen.getByText("Best of 2026 Q2")).toBeInTheDocument();
+    expect(screen.queryByText("Best of 2026")).not.toBeInTheDocument();
+  });
+
+  it("creating a tag adds it to the header Select options (creation propagation)", async () => {
+    authState.user = null;
+    vi.mocked(getTags).mockResolvedValue([tagFive]);
+    const created = makeTag(9, "Torch Song", null);
+    vi.mocked(createTag).mockResolvedValue(created);
+
+    render(
+      <Theme>
+        <TagProvider>
+          <TagContextProbe onContext={captureTagContext} />
+          <PollCard poll={basePoll({ published: false, tag: 0 })} guild={guild} editable />
+        </TagProvider>
+      </Theme>
+    );
+
+    fireEvent.pointerDown(screen.getByRole("combobox"), {
+      button: 0,
+      ctrlKey: false,
+      pointerType: "mouse",
+    });
+    expect(await screen.findAllByRole("option")).toHaveLength(1);
+
+    await act(async () => {
+      const result = await tagCtx!.createNewTag({
+        name: created.name,
+        guild_id: created.guild_id,
+        channel_id: created.channel_id,
+        crosspost_channels: [],
+        crosspost_servers: [],
+        current_num: null,
+        colour: null,
+        end_message: null,
+        end_message_latest_ids: [],
+        end_message_replace: false,
+        end_message_role_ids: [],
+        end_message_ping: false,
+        end_message_self_assign: false,
+        persistent: true,
+      });
+      expect(result.success).toBe(true);
+    });
+
+    expect(
+      await screen.findByRole("option", { name: "Torch Song" })
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("option")).toHaveLength(2);
   });
 });
