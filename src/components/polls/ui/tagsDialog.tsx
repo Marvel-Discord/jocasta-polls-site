@@ -33,6 +33,12 @@ const TagRow = styled(Flex)`
   &:hover {
     background-color: var(--gray-a3);
   }
+
+  &:focus-visible {
+    background-color: var(--gray-a3);
+    outline: 2px solid var(--accent-a9);
+    outline-offset: -2px;
+  }
 `;
 
 const ChannelName = styled(Text)`

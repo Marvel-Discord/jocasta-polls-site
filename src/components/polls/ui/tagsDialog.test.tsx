@@ -183,7 +183,9 @@ describe("TagsDialog", () => {
   it("opens the form when Space is pressed on a tag row", async () => {
     renderTagsDialog();
     const row = (await screen.findByText("Best of 2026")).closest("div");
-    fireEvent.keyDown(row as HTMLElement, { key: " " });
+    expect(fireEvent.keyDown(row as HTMLElement, { key: " " })).toBe(
+      false
+    );
     expect(screen.getByTestId("tag-form-stub")).toBeInTheDocument();
     expect(screen.getByText(/editing: "Best of 2026"/)).toBeInTheDocument();
   });
