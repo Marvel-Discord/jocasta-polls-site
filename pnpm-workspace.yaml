@@ -1,3 +1,7 @@
 allowBuilds:
   sharp: true
   unrs-resolver: true
+overrides:
+  # vite is a peer dependency of @vitejs/plugin-react, so `pnpm update` leaves it
+  # on the locked 8.2.1 (GHSA-p4f5-76q4-ffq7); force it past 8.2.4.
+  vite: ^8.2.6
