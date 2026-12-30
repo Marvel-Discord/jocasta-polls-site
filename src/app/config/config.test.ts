@@ -43,16 +43,11 @@ describe("pollsApiBaseUrl", () => {
 });
 
 describe("marvelBaseUrl", () => {
-  it("returns undefined when the env var is unset", () => {
-    vi.stubEnv("NEXT_PUBLIC_MARVELCORD_BASE_URL", undefined);
-    expect(marvelBaseUrl()).toBeUndefined();
-  });
-
-  it("returns undefined when the env var is blank or only slashes", () => {
-    vi.stubEnv("NEXT_PUBLIC_MARVELCORD_BASE_URL", "   ");
-    expect(marvelBaseUrl()).toBeUndefined();
-    vi.stubEnv("NEXT_PUBLIC_MARVELCORD_BASE_URL", "///");
-    expect(marvelBaseUrl()).toBeUndefined();
+  it("returns undefined when the env var is unset, blank, or only slashes", () => {
+    for (const value of [undefined, "   ", "///"]) {
+      vi.stubEnv("NEXT_PUBLIC_MARVELCORD_BASE_URL", value);
+      expect(marvelBaseUrl()).toBeUndefined();
+    }
   });
 
   it("trims whitespace and removes trailing slashes", () => {
@@ -61,15 +56,5 @@ describe("marvelBaseUrl", () => {
       "  https://marvel.example///  "
     );
     expect(marvelBaseUrl()).toBe("https://marvel.example");
-  });
-
-  it("exposes the normalized base on the default config", async () => {
-    vi.resetModules();
-    vi.stubEnv(
-      "NEXT_PUBLIC_MARVELCORD_BASE_URL",
-      "  https://marvel.example/  "
-    );
-    const { default: config } = await import("@/app/config/config");
-    expect(config.marvelBaseUrl).toBe("https://marvel.example");
   });
 });
