@@ -35,7 +35,10 @@ export default function PollsClientLayout({
               disableTransitionOnChange={false}
             >
               <Theme accentColor="red" radius="large" scaling="110%">
-                <Navbar rightComponent={<ProfileContainer />} />
+                <Navbar
+                  rightComponent={<ProfileContainer />}
+                  marvelBaseUrl={config.marvelBaseUrl}
+                />
                 <BaseContainer size="4">{children}</BaseContainer>
               </Theme>
             </ThemeProvider>
