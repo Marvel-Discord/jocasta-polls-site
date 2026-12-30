@@ -68,6 +68,12 @@ export function Choices({
       totalVotes === 0 ? 0 : Number((vote / totalVotes) * 100)
     ) || [];
 
+  // The bar track stays visible whenever the viewer can see or reveal votes;
+  // locked hidden polls (non-manager, show_voting off) hide it entirely.
+  const canViewVotes =
+    editable || !!showVotes || poll.show_voting || !!user?.isManager;
+  const visibleVotes = showVotes && (poll.show_voting || managerVotesRevealed);
+
   const choiceComponents = choices.map((choice, index) => {
     const choiceElement = (
       <ChoiceContainer
@@ -86,7 +92,8 @@ export function Choices({
         enticer={editable && index === choices.length - 1 && !poll.published}
         editable={editable}
         userVote={userVote}
-        showVotes={showVotes && (poll.show_voting || managerVotesRevealed)}
+        showVotes={visibleVotes}
+        canViewVotes={canViewVotes}
       />
     );
 
