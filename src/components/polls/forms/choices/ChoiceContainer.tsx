@@ -138,18 +138,16 @@ export function ChoiceContainer({
             )}
         </Flex>
 
-        <BarContainer>
-          <BarLine
-            $percentage={
-              editable || showVotes
-                ? relativePercentage(percentageVotes[index])
-                : 0
-            }
-            $color={tagColor}
-            $isChecked={!editable && userVote === index}
-            $canHover={!editable}
-          />
-        </BarContainer>
+        {(editable || showVotes) && (
+          <BarContainer>
+            <BarLine
+              $percentage={relativePercentage(percentageVotes[index])}
+              $color={tagColor}
+              $isChecked={!editable && userVote === index}
+              $canHover={!editable}
+            />
+          </BarContainer>
+        )}
       </Flex>
     </ChoiceContainerInner>
   );
