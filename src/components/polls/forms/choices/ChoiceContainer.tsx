@@ -19,6 +19,7 @@ import {
 import { MarkdownChoiceText } from "./MarkdownChoiceText";
 
 interface ChoiceContainerProps {
+  canViewVotes?: boolean;
   choice: string;
   editable?: boolean;
   enticer?: boolean;
@@ -34,6 +35,7 @@ interface ChoiceContainerProps {
 }
 
 export function ChoiceContainer({
+  canViewVotes,
   choice,
   editable = false,
   enticer = false,
@@ -52,6 +54,7 @@ export function ChoiceContainer({
     percentage ? (percentage / Math.max(...percentageVotes)) * 100 : 0;
 
   const tagColor = tag?.colour ? intToColorHex(tag.colour) : undefined;
+  const showBar = canViewVotes ?? (editable || showVotes);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setChoice?.(trimRunningStringSingleLine(e.target.value));
@@ -138,10 +141,14 @@ export function ChoiceContainer({
             )}
         </Flex>
 
-        {(editable || showVotes) && (
+        {showBar && (
           <BarContainer>
             <BarLine
-              $percentage={relativePercentage(percentageVotes[index])}
+              $percentage={
+                editable || showVotes
+                  ? relativePercentage(percentageVotes[index])
+                  : 0
+              }
               $color={tagColor}
               $isChecked={!editable && userVote === index}
               $canHover={!editable}
