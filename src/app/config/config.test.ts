@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { pollsApiBaseUrl } from "@/app/config/config";
+import { marvelBaseUrl, pollsApiBaseUrl } from "@/app/config/config";
 
 const INTERNAL_API_BASE = "http://internal-api.test/api/v1";
 const PUBLIC_API_BASE = "https://public-api.test/api/v1";
@@ -39,5 +39,37 @@ describe("pollsApiBaseUrl", () => {
     vi.stubEnv("NEXT_PUBLIC_API_URL_POLLS", `${PUBLIC_API_BASE}//`);
     expect(pollsApiBaseUrl({ preferInternal: true })).toBe(INTERNAL_API_BASE);
     expect(pollsApiBaseUrl()).toBe(PUBLIC_API_BASE);
+  });
+});
+
+describe("marvelBaseUrl", () => {
+  it("returns undefined when the env var is unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_MARVELCORD_BASE_URL", undefined);
+    expect(marvelBaseUrl()).toBeUndefined();
+  });
+
+  it("returns undefined when the env var is blank or only slashes", () => {
+    vi.stubEnv("NEXT_PUBLIC_MARVELCORD_BASE_URL", "   ");
+    expect(marvelBaseUrl()).toBeUndefined();
+    vi.stubEnv("NEXT_PUBLIC_MARVELCORD_BASE_URL", "///");
+    expect(marvelBaseUrl()).toBeUndefined();
+  });
+
+  it("trims whitespace and removes trailing slashes", () => {
+    vi.stubEnv(
+      "NEXT_PUBLIC_MARVELCORD_BASE_URL",
+      "  https://marvel.example///  "
+    );
+    expect(marvelBaseUrl()).toBe("https://marvel.example");
+  });
+
+  it("exposes the normalized base on the default config", async () => {
+    vi.resetModules();
+    vi.stubEnv(
+      "NEXT_PUBLIC_MARVELCORD_BASE_URL",
+      "  https://marvel.example/  "
+    );
+    const { default: config } = await import("@/app/config/config");
+    expect(config.marvelBaseUrl).toBe("https://marvel.example");
   });
 });
