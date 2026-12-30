@@ -1,7 +1,6 @@
 "use client";
 
 import { useIsMobile } from "@/utils/isMobile";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import styled from "styled-components";
 
@@ -30,7 +29,7 @@ const Center = styled.div`
   justify-content: center;
 `;
 
-const Title = styled(Link)`
+const Title = styled.a`
   align-items: center;
   display: flex;
   font-size: 3rem;
