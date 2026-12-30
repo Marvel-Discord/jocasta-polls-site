@@ -10,10 +10,17 @@ export function pollsApiBaseUrl(options?: {
   return (base ?? POLLS_API_FALLBACK_URL).replace(/\/+$/, "");
 }
 
+export function marvelBaseUrl(): string | undefined {
+  const value = process.env.NEXT_PUBLIC_MARVELCORD_BASE_URL?.trim();
+  const normalized = value?.replace(/\/+$/, "");
+  return normalized || undefined;
+}
+
 const config = {
   publicBaseUrl: process.env.NEXT_PUBLIC_BASE_URL,
   inviteUrl: process.env.INVITE_URL,
   apiUrlPolls: pollsApiBaseUrl(),
+  marvelBaseUrl: marvelBaseUrl(),
   guildId: process.env.NEXT_PUBLIC_GUILD_ID ?? "0",
   logLevel: process.env.LOG_LEVEL || process.env.NEXT_PUBLIC_LOG_LEVEL,
 } as const;
